@@ -9,7 +9,8 @@ import {
   RefreshCw, 
   ShieldCheck, 
   Zap, 
-  ArrowUpRight
+  ArrowUpRight,
+  Network
 } from "lucide-react";
 import { apiFetch } from "@/lib/admin/apiClient";
 import { useNavigate } from "react-router-dom";
@@ -30,6 +31,14 @@ interface SystemStats {
   cpuUsage?: number;
   ram?: ResourceUsage;
   disk?: ResourceUsage | null;
+  network?: {
+    primaryName?: string;
+    totalCapacityMbps?: number;
+    rxMbps?: number;
+    txMbps?: number;
+    totalMbps?: number;
+    loadPercent?: number | null;
+  } | null;
 }
 
 interface HealthOverview {
@@ -214,7 +223,7 @@ export function CompleteServerHealth({ className = "" }: { className?: string })
       {/* Main Telemetry Grid */}
       <div className="p-5 sm:p-6 space-y-6">
         {/* KPI Micro-Cards Row */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 sm:gap-4">
           {/* Uptime */}
           <div className="bg-muted/20 border border-border/50 rounded-xl p-3.5 flex flex-col justify-between hover:border-border transition-colors">
             <div className="flex items-center justify-between text-muted-foreground mb-1.5">
@@ -291,6 +300,30 @@ export function CompleteServerHealth({ className = "" }: { className?: string })
               <div 
                 className={`h-full transition-all duration-500 rounded-full ${(diskPercent || 0) > 85 ? 'bg-rose-500' : 'bg-blue-500'}`}
                 style={{ width: `${Math.max(4, diskPercent || 35)}%` }}
+              />
+            </div>
+          </div>
+
+          {/* LAN Card Capacity & Load */}
+          <div className="bg-muted/20 border border-border/50 rounded-xl p-3.5 flex flex-col justify-between hover:border-border transition-colors">
+            <div className="flex items-center justify-between text-muted-foreground mb-1.5">
+              <span className="text-[11px] font-semibold uppercase tracking-wider">LAN Card</span>
+              <Network className="h-3.5 w-3.5 text-sky-400" />
+            </div>
+            <div className="flex items-baseline gap-1">
+              <span className={`text-lg font-bold ${(systemStats?.network?.loadPercent || 0) >= 90 ? 'text-rose-500' : (systemStats?.network?.loadPercent || 0) >= 70 ? 'text-amber-500' : 'text-foreground'}`}>
+                {systemStats?.network?.loadPercent != null ? `${systemStats.network.loadPercent}%` : "Online"}
+              </span>
+              <span className="text-[10px] text-muted-foreground truncate">
+                {systemStats?.network?.totalCapacityMbps
+                  ? `${(systemStats.network.totalMbps || 0).toFixed(2)} / ${systemStats.network.totalCapacityMbps >= 1000 ? `${(systemStats.network.totalCapacityMbps / 1000).toFixed(1)}G` : `${systemStats.network.totalCapacityMbps}M`}`
+                  : (systemStats?.network?.primaryName || "NIC")}
+              </span>
+            </div>
+            <div className="w-full bg-muted/60 h-1.5 rounded-full overflow-hidden mt-1.5">
+              <div
+                className={`h-full transition-all duration-500 rounded-full ${(systemStats?.network?.loadPercent || 0) >= 90 ? 'bg-rose-500' : (systemStats?.network?.loadPercent || 0) >= 70 ? 'bg-amber-500' : 'bg-sky-400'}`}
+                style={{ width: `${Math.max(4, systemStats?.network?.loadPercent || 0)}%` }}
               />
             </div>
           </div>

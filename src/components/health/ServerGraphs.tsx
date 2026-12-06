@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/admin/apiClient";
-import { Server, Activity, Cpu, HardDrive } from "lucide-react";
+import { Server, Activity, Cpu, HardDrive, Network } from "lucide-react";
 import {
   LineChart,
   Line,
@@ -52,6 +52,8 @@ export function ServerGraphs() {
           cpu: m.cpuUsagePercent,
           memory: m.memoryUsagePercent,
           disk: m.diskUsagePercent,
+          netIn: m.networkInKBps || 0,
+          netOut: m.networkOutKBps || 0,
         }));
         
         setMetrics(formatted);
@@ -162,6 +164,26 @@ export function ServerGraphs() {
                     itemStyle={{ color: '#fb7185' }}
                   />
                   <Line type="monotone" dataKey="disk" stroke="#fb7185" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+
+            {/* LAN / Network Chart */}
+            <div className="flex-1 min-h-0 relative">
+              <div className="absolute top-0 left-0 flex items-center gap-2 text-xs text-sky-400 font-medium">
+                <Network className="h-3.5 w-3.5" /> LAN Load (RX / TX KB/s)
+              </div>
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={metrics} margin={{ top: 25, right: 10, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#ffffff10" vertical={false} />
+                  <XAxis dataKey="time" stroke="#ffffff40" fontSize={10} tickMargin={8} minTickGap={30} />
+                  <YAxis stroke="#ffffff40" fontSize={10} />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155', borderRadius: '8px' }}
+                    itemStyle={{ color: '#38bdf8' }}
+                  />
+                  <Line type="monotone" name="RX KB/s" dataKey="netIn" stroke="#34d399" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
+                  <Line type="monotone" name="TX KB/s" dataKey="netOut" stroke="#fbbf24" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>

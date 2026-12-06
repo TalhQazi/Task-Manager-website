@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { GlobalSearch } from "@/components/GlobalSearch";
 
@@ -26,10 +26,21 @@ export function GlobalSearchButton({
   basePath,
   className,
   iconClassName = "h-5 w-5",
-  title = "Search",
+  title = "Search (Ctrl+K)",
   children,
 }: GlobalSearchButtonProps) {
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const handleShortcut = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, []);
 
   return (
     <>

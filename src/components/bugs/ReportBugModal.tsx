@@ -4,8 +4,9 @@ import { Button } from "@/components/admin/ui/button";
 import { Input } from "@/components/admin/ui/input";
 import { Textarea } from "@/components/admin/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/admin/ui/select";
-import { Bug, Upload, X, Video, RefreshCw, FileText, AlertCircle, Camera, Monitor, Square, Check } from "lucide-react";
+import { Bug, Upload, X, Video, RefreshCw, FileText, AlertCircle, Camera, Monitor, Square, Check, Download } from "lucide-react";
 import { apiFetch } from "@/lib/manger/api";
+import { downloadBlobToDevice, saveVideoToCameraRoll } from "@/lib/taskMediaUpload";
 
 type ReportBugModalProps = {
   open: boolean;
@@ -65,12 +66,18 @@ export default function ReportBugModal({ open, onOpenChange, onSuccess, defaultS
       mediaStreamRef.current = stream;
       chunksRef.current = [];
 
+      const preferredMime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+        ? "video/webm;codecs=vp9"
+        : MediaRecorder.isTypeSupported("video/webm")
+        ? "video/webm"
+        : MediaRecorder.isTypeSupported("video/mp4")
+        ? "video/mp4"
+        : "";
+
       const recorder = new MediaRecorder(stream, {
-        mimeType: MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
-          ? "video/webm;codecs=vp9"
-          : MediaRecorder.isTypeSupported("video/webm")
-          ? "video/webm"
-          : "",
+        videoBitsPerSecond: 1_200_000,
+        audioBitsPerSecond: 96_000,
+        ...(preferredMime ? { mimeType: preferredMime } : {}),
       });
       mediaRecorderRef.current = recorder;
 
@@ -79,12 +86,21 @@ export default function ReportBugModal({ open, onOpenChange, onSuccess, defaultS
       };
 
       recorder.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: "video/webm" });
+        const mimeType = (recorder.mimeType || preferredMime || "video/webm").split(";")[0];
+        const ext = mimeType.includes("mp4") ? "mp4" : "webm";
+        const blob = new Blob(chunksRef.current, { type: mimeType });
         const url = URL.createObjectURL(blob);
         setRecordedBlob(blob);
         setRecordedPreviewUrl(url);
         setRecordingState("preview");
         if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
+        try {
+          if (blob.size > 0) {
+            downloadBlobToDevice(blob, `bug-recording-${Date.now()}.${ext}`);
+          }
+        } catch {
+          // ignore if blocked
+        }
       };
 
       // Handle user stopping screen share via browser bar
@@ -133,7 +149,9 @@ export default function ReportBugModal({ open, onOpenChange, onSuccess, defaultS
 
   const attachRecordedVideo = () => {
     if (!recordedBlob) return;
-    const file = new File([recordedBlob], `bug-recording-${Date.now()}.webm`, { type: "video/webm" });
+    const mimeType = recordedBlob.type || "video/webm";
+    const ext = mimeType.includes("mp4") ? "mp4" : "webm";
+    const file = new File([recordedBlob], `bug-recording-${Date.now()}.${ext}`, { type: mimeType });
     const previewUrl = recordedPreviewUrl || URL.createObjectURL(file);
 
     const att: AttachmentFile = {
@@ -434,11 +452,26 @@ export default function ReportBugModal({ open, onOpenChange, onSuccess, defaultS
                 <div className="relative aspect-video max-h-48 rounded bg-black overflow-hidden">
                   <video src={recordedPreviewUrl} controls className="w-full h-full object-contain" />
                 </div>
-                <div className="flex items-center justify-end gap-2">
-                  <Button size="sm" variant="outline" onClick={cancelRecording} className="h-8 text-xs">
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      if (!recordedBlob) return;
+                      const mimeType = recordedBlob.type || "video/webm";
+                      const ext = mimeType.includes("mp4") ? "mp4" : "webm";
+                      const file = new File([recordedBlob], `bug-recording-${Date.now()}.${ext}`, { type: mimeType });
+                      void saveVideoToCameraRoll(file);
+                    }}
+                    className="h-8 text-xs gap-1"
+                  >
+                    <Download className="h-3.5 w-3.5" /> Save to Camera Roll
+                  </Button>
+                  <Button type="button" size="sm" variant="outline" onClick={cancelRecording} className="h-8 text-xs">
                     Discard
                   </Button>
-                  <Button size="sm" onClick={attachRecordedVideo} className="h-8 text-xs gap-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">
+                  <Button type="button" size="sm" onClick={attachRecordedVideo} className="h-8 text-xs gap-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">
                     <Check className="h-3.5 w-3.5" /> Attach Video to Report
                   </Button>
                 </div>

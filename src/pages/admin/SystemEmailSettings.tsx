@@ -323,19 +323,19 @@ export default function SystemEmailSettings() {
             {/* User Registration */}
             <TemplateCard
               title="Welcome Email (User Registration)"
-              description="Sent as the welcome email when a new user or employee registers or is created"
+              description="Sent as the welcome email with login link & credentials when a new user or employee registers"
               template={formData.templates.userRegistration}
               onChange={(field, val) => handleTemplateChange("userRegistration", field, val)}
-              placeholders={["{name}", "{email}", "{role}", "{websiteUrl}", "{googlePlayUrl}", "{appleStoreUrl}"]}
+              placeholders={["{name}", "{email}", "{password}", "{role}", "{websiteUrl}", "{googlePlayUrl}", "{appleStoreUrl}"]}
             />
 
             {/* Manager Registration */}
             <TemplateCard
               title="Welcome Email (Manager Registration)"
-              description="Sent when a new manager account is registered"
+              description="Sent with login link & credentials when a new manager account is registered"
               template={formData.templates.managerRegistration}
               onChange={(field, val) => handleTemplateChange("managerRegistration", field, val)}
-              placeholders={["{name}", "{email}", "{role}", "{websiteUrl}", "{googlePlayUrl}", "{appleStoreUrl}"]}
+              placeholders={["{name}", "{email}", "{password}", "{role}", "{websiteUrl}", "{googlePlayUrl}", "{appleStoreUrl}"]}
             />
 
             {/* Account Blocked / Deactivated */}

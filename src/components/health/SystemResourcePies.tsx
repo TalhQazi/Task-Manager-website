@@ -1,12 +1,22 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/admin/apiClient";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
-import { HardDrive, MemoryStick, Server } from "lucide-react";
+import { HardDrive, MemoryStick, Server, Network } from "lucide-react";
 
 interface ResourceUsage {
   total: number;
   used: number;
   free: number;
+}
+
+interface NetworkSummary {
+  primaryName?: string;
+  totalCapacityMbps?: number;
+  rxMbps?: number;
+  txMbps?: number;
+  totalMbps?: number;
+  availableMbps?: number;
+  loadPercent?: number | null;
 }
 
 interface SystemStats {
@@ -17,6 +27,7 @@ interface SystemStats {
   cpuUsage?: number;
   ram?: ResourceUsage;
   disk?: ResourceUsage | null;
+  network?: NetworkSummary | null;
 }
 
 const USED_COLOR = "#f43f5e"; // rose-500
@@ -34,12 +45,12 @@ function UsagePie({
   title,
   icon,
   usage,
-  isPercent = false,
+  mode = "bytes",
 }: {
   title: string;
   icon: React.ReactNode;
   usage: ResourceUsage | null | undefined;
-  isPercent?: boolean;
+  mode?: "bytes" | "percent" | "mbps";
 }) {
   if (!usage || !usage.total) {
     return (
@@ -57,14 +68,20 @@ function UsagePie({
 
   const usedPct = usage.total > 0 ? Math.round((usage.used / usage.total) * 100) : 0;
   const data = [
-    { name: "Used", value: usage.used },
-    { name: "Available", value: usage.free },
+    { name: mode === "bytes" ? "Used" : "Load", value: usage.used },
+    { name: mode === "bytes" ? "Available" : mode === "percent" ? "Idle" : "Free Capacity", value: usage.free },
   ];
 
-  const formatVal = (v: number) => isPercent ? `${v}%` : formatBytes(v);
-  const usedLabel = isPercent ? "Load" : "Used";
-  const freeLabel = isPercent ? "Idle" : "Available";
-  const totalLabel = isPercent ? "Capacity" : "Total";
+  const formatMbpsVal = (v: number) => {
+    if (v >= 1000) return `${(v / 1000).toFixed(v % 1000 === 0 ? 0 : 2)} Gbps`;
+    if (v > 0 && v < 0.1) return `${(v * 1000).toFixed(1)} Kbps`;
+    return `${v.toFixed(v >= 10 || v === 0 ? 1 : 2)} Mbps`;
+  };
+  const formatVal = (v: number) =>
+    mode === "percent" ? `${v}%` : mode === "mbps" ? formatMbpsVal(v) : formatBytes(v);
+  const usedLabel = mode === "bytes" ? "Used" : "Load";
+  const freeLabel = mode === "percent" ? "Idle" : "Available";
+  const totalLabel = mode === "bytes" ? "Total" : "Capacity";
 
   return (
     <div className="bg-white/[0.02] border border-white/10 rounded-xl p-6 flex flex-col">
@@ -100,7 +117,7 @@ function UsagePie({
         {/* Center label */}
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
           <span className="text-2xl font-bold text-white">{usedPct}%</span>
-          <span className="text-[11px] text-white/50 uppercase tracking-wider">{isPercent ? "Load" : "Used"}</span>
+          <span className="text-[11px] text-white/50 uppercase tracking-wider">{mode === "bytes" ? "Used" : "Load"}</span>
         </div>
       </div>
 
@@ -173,12 +190,12 @@ export function SystemResourcePies() {
       ) : error ? (
         <div className="text-white/40 text-sm py-10 text-center">Failed to load system resources.</div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
           <UsagePie
             title="CPU Load"
             icon={<Server className="h-4 w-4 text-purple-400" />}
             usage={stats?.cpuUsage !== undefined ? { total: 100, used: stats.cpuUsage, free: Math.max(100 - stats.cpuUsage, 0) } : null}
-            isPercent={true}
+            mode="percent"
           />
           <UsagePie
             title="RAM Usage"
@@ -189,6 +206,20 @@ export function SystemResourcePies() {
             title="Server Disk Space"
             icon={<HardDrive className="h-4 w-4 text-blue-400" />}
             usage={stats?.disk}
+          />
+          <UsagePie
+            title={`LAN Card Load${stats?.network?.primaryName && stats.network.primaryName !== "None" ? ` (${stats.network.primaryName})` : ""}`}
+            icon={<Network className="h-4 w-4 text-sky-400" />}
+            usage={
+              stats?.network?.totalCapacityMbps
+                ? {
+                    total: stats.network.totalCapacityMbps,
+                    used: stats.network.totalMbps || 0,
+                    free: stats.network.availableMbps ?? Math.max(stats.network.totalCapacityMbps - (stats.network.totalMbps || 0), 0),
+                  }
+                : null
+            }
+            mode="mbps"
           />
         </div>
       )}

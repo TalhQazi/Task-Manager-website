@@ -44,11 +44,54 @@ export function toDateInput(value?: string | null) {
   return Number.isNaN(d.getTime()) ? "" : d.toISOString().split("T")[0];
 }
 
-export function renderExpirationCell(value?: string | null) {
-  if (!value) return <span className="text-xs text-muted-foreground">—</span>;
+export function getExpirationInfo(value?: string | null): { date: Date; diffDays: number } | null {
+  if (!value) return null;
   const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return <span className="text-xs text-muted-foreground">—</span>;
-  const diffDays = Math.ceil((d.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+  if (Number.isNaN(d.getTime())) return null;
+  const now = new Date();
+  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const targetUtc = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  const diffDays = Math.round((targetUtc - todayUtc) / (1000 * 60 * 60 * 24));
+  return { date: d, diffDays };
+}
+
+export function renderExpiringDaysCell(value?: string | null) {
+  const info = getExpirationInfo(value);
+  if (!info) return <span className="text-xs text-muted-foreground">—</span>;
+  const { diffDays } = info;
+  if (diffDays < 0) {
+    const ago = Math.abs(diffDays);
+    return (
+      <Badge className="bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/30 text-[11px] font-semibold shadow-none">
+        Expired ({ago} {ago === 1 ? "day" : "days"} ago)
+      </Badge>
+    );
+  }
+  if (diffDays === 0) {
+    return (
+      <Badge className="bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/30 text-[11px] font-semibold shadow-none">
+        Expires today
+      </Badge>
+    );
+  }
+  if (diffDays <= 30) {
+    return (
+      <Badge className="bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30 text-[11px] font-semibold shadow-none">
+        {diffDays} {diffDays === 1 ? "day" : "days"}
+      </Badge>
+    );
+  }
+  return (
+    <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 text-[11px] font-semibold shadow-none">
+      {diffDays} days
+    </Badge>
+  );
+}
+
+export function renderExpirationCell(value?: string | null) {
+  const info = getExpirationInfo(value);
+  if (!info) return <span className="text-xs text-muted-foreground">—</span>;
+  const { date: d, diffDays } = info;
   const isExpired = diffDays < 0;
   const isSoon = diffDays >= 0 && diffDays <= 30;
   return (
@@ -409,6 +452,7 @@ export function ActiveWebsites() {
                     <TableHead className="w-12 font-bold">#</TableHead>
                     <TableHead className="font-bold">Site Name</TableHead>
                     <TableHead className="font-bold">URL</TableHead>
+                    <TableHead className="font-bold">Expiring Days</TableHead>
                     <TableHead className="font-bold">Platform</TableHead>
                     <TableHead className="font-bold">Hosting</TableHead>
                     <TableHead className="font-bold">Status</TableHead>
@@ -438,6 +482,9 @@ export function ActiveWebsites() {
                           {website.url.length > 30 ? website.url.slice(0, 30) + "..." : website.url}
                           <ExternalLink className="h-3 w-3" />
                         </a>
+                      </TableCell>
+                      <TableCell>
+                        {renderExpiringDaysCell(website.expirationDate)}
                       </TableCell>
                       <TableCell className="text-xs">{website.platform}</TableCell>
                       <TableCell className="text-xs">{website.hostingProvider}</TableCell>

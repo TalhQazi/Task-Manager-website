@@ -5,6 +5,7 @@ import { SystemResourcePies } from "@/components/health/SystemResourcePies";
 import { WebsiteStatusTable } from "@/components/health/WebsiteStatusTable";
 import { IncidentHistory } from "@/components/health/IncidentHistory";
 import { StorageHealthCard } from "@/components/health/storage/StorageHealthCard";
+import { LanCardHealthCard } from "@/components/health/LanCardHealthCard";
 import { Activity } from "lucide-react";
 
 export default function SystemHealth() {
@@ -67,8 +68,11 @@ export default function SystemHealth() {
           </div>
         </div>
 
-        {/* Host Resource Usage (CPU / RAM / Disk pie charts) */}
+        {/* Host Resource Usage (CPU / RAM / Disk / LAN Card pie charts) */}
         <SystemResourcePies />
+
+        {/* LAN Card Capacity & Real-Time Network Load */}
+        <LanCardHealthCard />
 
         {/* Storage Health — physical drive & RAID monitoring (wraps below on
             narrower screens, sitting naturally under the Host Resources cards) */}

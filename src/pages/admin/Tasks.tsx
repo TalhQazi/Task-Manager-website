@@ -110,6 +110,7 @@ import {
 import { cn } from "@/lib/admin/utils";
 import { apiFetch, downloadTaskAttachment, toProxiedUrl, downloadViaUrl, getApiBaseUrl } from "@/lib/admin/apiClient";
 import { uploadWithProgress, type UploadProgressInfo } from "@/lib/uploadWithProgress";
+import { uploadTaskFileWithChunks } from "@/lib/taskMediaUpload";
 import { UploadingModal } from "@/components/shared/UploadingModal";
 import { resizeImageIfNeeded } from "@/lib/imageResizer";
 import { getAuthState } from "@/lib/auth";
@@ -638,6 +639,26 @@ async function filesToAttachments(
   const hasLargeOrNonImage = files.some((f) => f.size > 2 * 1024 * 1024 || !isImageFile(f));
 
   if (hasLargeOrNonImage) {
+    if (files.some((f) => f.size > 5 * 1024 * 1024)) {
+      const uploadedItems: Array<{ fileName: string; url: string; mimeType: string; size: number }> = [];
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        const uploaded = await uploadTaskFileWithChunks(
+          f,
+          onProgress
+            ? (info) =>
+                onProgress({
+                  ...info,
+                  percent: Math.min(100, Math.round(((i + info.percent / 100) / files.length) * 100)),
+                })
+            : undefined,
+          signal
+        );
+        uploadedItems.push(uploaded);
+      }
+      return uploadedItems;
+    }
+
     const fd = new FormData();
     files.forEach((f) => fd.append("files", f));
     const token = getAuthState().token || (typeof localStorage !== "undefined" ? localStorage.getItem("token") : null);
@@ -973,6 +994,7 @@ export default function Tasks() {
     return () => window.removeEventListener("keydown", onKey);
   }, [previewUrl, previewGallery, stepPreview]);
   const [isVideoRecorderOpen, setIsVideoRecorderOpen] = useState(false);
+  const [taskVideoUploading, setTaskVideoUploading] = useState(false);
 
   // Asset Library Picker states
   const [isProjectLogoPickerOpen, setIsProjectLogoPickerOpen] = useState(false);
@@ -1108,6 +1130,7 @@ export default function Tasks() {
 
   useEffect(() => {
     const viewId = String(searchParams.get("view") || "").trim();
+    const projectId = String(searchParams.get("project") || "").trim();
     const searchVal = String(searchParams.get("search") || "").trim();
 
     if (searchVal) {
@@ -1115,6 +1138,14 @@ export default function Tasks() {
       const next = new URLSearchParams(searchParams);
       next.delete("search");
       setSearchParams(next, { replace: true });
+    }
+
+    if (projectId) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("project");
+      setSearchParams(next, { replace: true });
+      void loadProject(projectId);
+      return;
     }
 
     if (!viewId) return;
@@ -1989,7 +2020,22 @@ export default function Tasks() {
       setIsCreating(true);
       const nowDate = new Date().toISOString().split("T")[0];
 
-      const attachments = attachmentFiles.length > 0 ? await filesToAttachments(attachmentFiles) : [];
+      let attachments: Array<{ fileName: string; url: string; mimeType: string; size: number }> = [];
+      if (attachmentFiles.length > 0) {
+        const isLarge = attachmentFiles.some((f) => f.size > 2 * 1024 * 1024);
+        if (isLarge) {
+          setIsTaskUploadingModalOpen(true);
+          setTaskUploadingFileName(attachmentFiles[0].name);
+          setTaskUploadingFileCount(attachmentFiles.length);
+        }
+        const ctrl = new AbortController();
+        taskUploadAbortRef.current = ctrl;
+        try {
+          attachments = await filesToAttachments(attachmentFiles, (p) => setTaskUploadProgress(p), ctrl.signal);
+        } finally {
+          setIsTaskUploadingModalOpen(false);
+        }
+      }
       const first = attachments[0];
       const attachment = first
         ? { fileName: first.fileName, url: first.url, mimeType: first.mimeType, size: first.size }
@@ -2991,7 +3037,13 @@ export default function Tasks() {
 
     standalone = standalone.filter((task) => {
       const assigneesText = Array.isArray(task.assignees) ? task.assignees.join(" ") : "";
-      const matchesSearch = !qMain || task.title.toLowerCase().includes(qMain) || assigneesText.toLowerCase().includes(qMain);
+      const taskNumText = task.taskNumber ? `#${task.taskNumber} ${task.taskNumber}` : "";
+      const matchesSearch =
+        !qMain ||
+        task.title.toLowerCase().includes(qMain) ||
+        (task.description || "").toLowerCase().includes(qMain) ||
+        assigneesText.toLowerCase().includes(qMain) ||
+        taskNumText.includes(qMain.replace(/^#/, ""));
       const matchesStatus = showArchivedTasks
         ? String(task.status || "").toLowerCase() === "completed"
         : statusFilter === "all"
@@ -4521,9 +4573,9 @@ export default function Tasks() {
                   </div>
                   <div className="flex sm:flex-col gap-2 shrink-0 w-full sm:w-auto sm:pb-0.5">
                     <Button type="button" variant="outline" onClick={() => { setIsCreateTaskOpen(false); setIsDirectTask(false); }} disabled={isCreating} className="flex-1 sm:w-32">Cancel</Button>
-                    <Button type="submit" disabled={isCreating} className="flex-1 sm:w-32 gap-2">
-                      {isCreating && <Loader2 className="h-4 w-4 animate-spin" />}
-                      Create Task
+                    <Button type="submit" disabled={isCreating || taskVideoUploading} className="flex-1 sm:w-32 gap-2">
+                      {(isCreating || taskVideoUploading) && <Loader2 className="h-4 w-4 animate-spin" />}
+                      {taskVideoUploading ? "Uploading..." : "Create Task"}
                     </Button>
                   </div>
                 </div>
@@ -4649,7 +4701,11 @@ export default function Tasks() {
             
             <div className="sm:col-span-2 space-y-1.5">
               <label className="text-sm font-medium">Task Video</label>
-              <VideoUploadField value={formData.introVideoUrl || ""} onChange={(val) => setFormData((prev) => ({ ...prev, introVideoUrl: val }))} />
+              <VideoUploadField
+                value={formData.introVideoUrl || ""}
+                onChange={(val) => setFormData((prev) => ({ ...prev, introVideoUrl: val }))}
+                onUploadingChange={setTaskVideoUploading}
+              />
             </div>
             <div className="space-y-1.5"><label className="text-sm font-medium">Task Attachments</label><div className="space-y-2"><div className="flex gap-2"><button type="button" className="py-2 px-3 border border-border rounded-md text-sm hover:bg-muted flex-1" onClick={() => { const el = document.getElementById("task-attachments-input") as HTMLInputElement | null; el?.click(); }}>+ Add Files/Images</button>{Boolean(currentRole) && (ROLE_GROUPS.DROPBOX_ALLOWED as readonly string[]).includes(currentRole) && (<button type="button" className="py-2 px-3 border border-border rounded-md text-sm hover:bg-muted flex-1 flex items-center justify-center gap-2" onClick={() => { setDropboxPickerTarget("task"); setIsDropboxPickerOpen(true); }}><DropboxIcon size={14} />Dropbox</button>)}</div><input id="task-attachments-input" type="file" accept="*" multiple className="hidden" onChange={async (e) => {
   const files = Array.from(e.target.files ?? []);

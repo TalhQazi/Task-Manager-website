@@ -109,6 +109,7 @@ import { ProjectUpperRightCheckmark, ProjectTimerBadge } from "@/components/task
 import { useRewards } from "@/contexts/RewardContext";
 import FollowUpControlCenter from "@/components/shared/FollowUpControlCenter";
 import { VideoRecorderModal } from "@/components/admin/VideoRecorderModal";
+import { uploadTaskFileWithChunks } from "@/lib/taskMediaUpload";
 import { TaskTimeline } from "@/components/shared/TaskTimeline";
 import { renderMessageContent } from "@/lib/linkify";
 
@@ -320,18 +321,21 @@ function normalizeTask(t: TaskApi): Task {
 
 
 async function filesToAttachments(files: File[]) {
+  if (!files || files.length === 0) return [];
   return Promise.all(
-    files.map(
-      (file) =>
-        new Promise<{ fileName: string; url: string; mimeType: string; size: number }>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onerror = () => reject(new Error("Failed to read file"));
-          reader.onload = () => {
-            resolve({ fileName: file.name, url: typeof reader.result === "string" ? reader.result : "", mimeType: file.type, size: file.size });
-          };
-          reader.readAsDataURL(file);
-        }),
-    ),
+    files.map(async (file) => {
+      if (file.size > 2 * 1024 * 1024 || !file.type.startsWith("image/")) {
+        return await uploadTaskFileWithChunks(file);
+      }
+      return await new Promise<{ fileName: string; url: string; mimeType: string; size: number }>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Failed to read file"));
+        reader.onload = () => {
+          resolve({ fileName: file.name, url: typeof reader.result === "string" ? reader.result : "", mimeType: file.type, size: file.size });
+        };
+        reader.readAsDataURL(file);
+      });
+    }),
   );
 }
 
@@ -794,6 +798,7 @@ export default function Tasks() {
 
   useEffect(() => {
     const viewId = String(searchParams.get("view") || "").trim();
+    const projectId = String(searchParams.get("project") || "").trim();
     const searchVal = String(searchParams.get("search") || "").trim();
 
     if (searchVal) {
@@ -803,17 +808,35 @@ export default function Tasks() {
       setSearchParams(next, { replace: true });
     }
 
+    if (projectId) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("project");
+      setSearchParams(next, { replace: true });
+      void loadProject(projectId);
+      return;
+    }
+
     if (!viewId) return;
     if (isViewOpen || isEditOpen || isDeleteOpen || isCreateOpen) return;
 
     const match = tasks.find((t) => String(t.id) === viewId);
-    if (!match) return;
-
-    openView(match);
-
-    const next = new URLSearchParams(searchParams);
-    next.delete("view");
-    setSearchParams(next, { replace: true });
+    if (match) {
+      openView(match);
+      const next = new URLSearchParams(searchParams);
+      next.delete("view");
+      setSearchParams(next, { replace: true });
+    } else {
+      apiFetch<{ item: TaskApi }>(`/api/tasks/${encodeURIComponent(viewId)}`)
+        .then((res) => {
+          if (res.item) {
+            openView(normalizeTask(res.item));
+            const next = new URLSearchParams(searchParams);
+            next.delete("view");
+            setSearchParams(next, { replace: true });
+          }
+        })
+        .catch(() => {});
+    }
   }, [tasks, searchParams, setSearchParams, isViewOpen, isEditOpen, isDeleteOpen, isCreateOpen]);
 
   // Fetch employees

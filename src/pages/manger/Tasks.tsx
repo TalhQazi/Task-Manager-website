@@ -103,6 +103,7 @@ import {
 import { cn } from "@/lib/manger/utils";
 import { apiFetch, downloadTaskAttachment, toProxiedUrl, getTopContributors, downloadViaUrl, updateComment, deleteComment, getApiBaseUrl } from "@/lib/manger/api";
 import { uploadWithProgress, type UploadProgressInfo } from "@/lib/uploadWithProgress";
+import { uploadTaskFileWithChunks } from "@/lib/taskMediaUpload";
 import { UploadingModal } from "@/components/shared/UploadingModal";
 import { getAuthState } from "@/lib/auth";
 import { ROLE_GROUPS } from "@/constants/roles";
@@ -533,6 +534,26 @@ async function filesToAttachments(
   const hasLargeOrNonImage = files.some((f) => f.size > 2 * 1024 * 1024 || !isImageFile(f));
 
   if (hasLargeOrNonImage) {
+    if (files.some((f) => f.size > 5 * 1024 * 1024)) {
+      const uploadedItems: Array<{ fileName: string; url: string; mimeType: string; size: number }> = [];
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        const uploaded = await uploadTaskFileWithChunks(
+          f,
+          onProgress
+            ? (info) =>
+                onProgress({
+                  ...info,
+                  percent: Math.min(100, Math.round(((i + info.percent / 100) / files.length) * 100)),
+                })
+            : undefined,
+          signal
+        );
+        uploadedItems.push(uploaded);
+      }
+      return uploadedItems;
+    }
+
     const fd = new FormData();
     files.forEach((f) => fd.append("files", f));
     const token = getAuthState().token || (typeof localStorage !== "undefined" ? localStorage.getItem("token") : null);
