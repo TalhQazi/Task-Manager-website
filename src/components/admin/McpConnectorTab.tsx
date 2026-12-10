@@ -23,6 +23,11 @@ import {
   Key,
   HelpCircle,
   Code2,
+  Eye,
+  EyeOff,
+  Save,
+  Wand2,
+  RotateCcw,
 } from "lucide-react";
 
 interface McpTool {
@@ -39,6 +44,9 @@ interface McpStatusResponse {
   tools: McpTool[];
   openApiUrl?: string;
   chatgptApiKey?: string;
+  chatgptApiKeySource?: "database" | "env" | "default";
+  chatgptApiKeyUpdatedAt?: string | null;
+  chatgptApiKeyUpdatedBy?: string;
   stats: {
     totalTasks: number;
     totalProjects: number;
@@ -57,6 +65,9 @@ export default function McpConnectorTab() {
   const [statusData, setStatusData] = useState<McpStatusResponse | null>(null);
   const [openApiSpec, setOpenApiSpec] = useState<string>("");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [apiKeyInput, setApiKeyInput] = useState<string>("");
+  const [showApiKey, setShowApiKey] = useState<boolean>(false);
+  const [savingApiKey, setSavingApiKey] = useState<boolean>(false);
 
   // Testing console state
   const [testTool, setTestTool] = useState("get_system_overview");
@@ -68,6 +79,7 @@ export default function McpConnectorTab() {
       setLoading(true);
       const res = await apiFetch<McpStatusResponse>("/api/mcp/status");
       setStatusData(res);
+      setApiKeyInput(res.chatgptApiKey || "taskmanager-mcp-key-2026");
     } catch (err: any) {
       console.error("Failed to load MCP status:", err);
       toast.error(err.message || "Failed to load MCP server status");
@@ -100,6 +112,52 @@ export default function McpConnectorTab() {
     setTimeout(() => {
       setCopiedKey(null);
     }, 2000);
+  };
+
+  const handleUpdateApiKey = async (action: "save" | "generate" | "reset") => {
+    try {
+      if (action === "save" && apiKeyInput.trim().length < 8) {
+        toast.error("API key must be at least 8 characters long.");
+        return;
+      }
+      setSavingApiKey(true);
+      const res = await apiFetch<{
+        ok: boolean;
+        chatgptApiKey: string;
+        chatgptApiKeySource: "database" | "env" | "default";
+        chatgptApiKeyUpdatedAt?: string | null;
+        chatgptApiKeyUpdatedBy?: string;
+      }>("/api/mcp/api-key", {
+        method: "PUT",
+        body: JSON.stringify(action === "save" ? { action, apiKey: apiKeyInput.trim() } : { action }),
+      });
+
+      setStatusData((prev) =>
+        prev
+          ? {
+              ...prev,
+              chatgptApiKey: res.chatgptApiKey,
+              chatgptApiKeySource: res.chatgptApiKeySource,
+              chatgptApiKeyUpdatedAt: res.chatgptApiKeyUpdatedAt,
+              chatgptApiKeyUpdatedBy: res.chatgptApiKeyUpdatedBy,
+            }
+          : prev
+      );
+      setApiKeyInput(res.chatgptApiKey || "");
+
+      if (action === "generate") {
+        setShowApiKey(true);
+        toast.success("Generated and saved new API key to database!");
+      } else if (action === "reset") {
+        toast.success("Cleared custom key; reverted to default/env key.");
+      } else {
+        toast.success("Saved API key to database (no .env edit needed)!");
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to update API key");
+    } finally {
+      setSavingApiKey(false);
+    }
   };
 
   const runTestTool = async () => {
@@ -277,13 +335,36 @@ export default function McpConnectorTab() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                <Key className="h-3.5 w-3.5 text-amber-400" />
-                ChatGPT API Key / Bearer Token
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <Key className="h-3.5 w-3.5 text-amber-400" />
+                  ChatGPT API Key / Bearer Token
+                </label>
+                <Badge variant="outline" className="text-[10px] px-1.5 py-0 font-mono">
+                  {statusData?.chatgptApiKeySource === "database"
+                    ? "Saved in DB"
+                    : statusData?.chatgptApiKeySource === "env"
+                    ? "Server Env"
+                    : "Default Key"}
+                </Badge>
+              </div>
               <div className="flex items-center gap-1.5">
-                <div className="flex-1 px-3 py-2 rounded-lg bg-muted/80 border border-border font-mono text-[11px] truncate text-foreground select-all">
-                  {statusData?.chatgptApiKey || "taskmanager-mcp-key-2026"}
+                <div className="relative flex-1">
+                  <input
+                    type={showApiKey ? "text" : "password"}
+                    value={apiKeyInput}
+                    onChange={(e) => setApiKeyInput(e.target.value)}
+                    placeholder="Enter or generate a custom API key (min 8 chars)"
+                    className="w-full h-8 px-3 pr-8 rounded-lg bg-muted/80 border border-border font-mono text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowApiKey((v) => !v)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    title={showApiKey ? "Hide API key" : "Show API key"}
+                  >
+                    {showApiKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                  </button>
                 </div>
                 <Button
                   size="sm"
@@ -291,14 +372,49 @@ export default function McpConnectorTab() {
                   className="h-8 text-xs px-2.5 gap-1 shrink-0"
                   onClick={() =>
                     copyToClipboard(
-                      statusData?.chatgptApiKey || "taskmanager-mcp-key-2026",
+                      statusData?.chatgptApiKey || apiKeyInput || "taskmanager-mcp-key-2026",
                       "chatgptApiKey"
                     )
                   }
                 >
                   {copiedKey === "chatgptApiKey" ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                  {copiedKey === "chatgptApiKey" ? "Copied" : "Copy Key"}
+                  {copiedKey === "chatgptApiKey" ? "Copied" : "Copy"}
                 </Button>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                <Button
+                  size="sm"
+                  variant="default"
+                  className="h-7 text-[11px] px-2.5 gap-1"
+                  onClick={() => handleUpdateApiKey("save")}
+                  disabled={savingApiKey || apiKeyInput.trim() === (statusData?.chatgptApiKey || "")}
+                >
+                  <Save className="h-3 w-3" />
+                  Save Key
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="h-7 text-[11px] px-2.5 gap-1"
+                  onClick={() => handleUpdateApiKey("generate")}
+                  disabled={savingApiKey}
+                >
+                  <Wand2 className="h-3 w-3" />
+                  Generate New
+                </Button>
+                {statusData?.chatgptApiKeySource === "database" && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 text-[11px] px-2 gap-1 text-muted-foreground"
+                    onClick={() => handleUpdateApiKey("reset")}
+                    disabled={savingApiKey}
+                    title="Clear database key and fall back to default/env key"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    Reset
+                  </Button>
+                )}
               </div>
             </div>
           </div>
