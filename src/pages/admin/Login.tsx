@@ -2,12 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { Button } from "@/components/admin/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/admin/ui/card";
 import { Input } from "@/components/admin/ui/input";
 import { getAuthState, setAuthState, type UserRole } from "@/lib/auth";
 import { login, setupPassword, requestForgotPassword, resetPasswordWithCode } from "@/lib/apiClient";
 import { setEmployeeAuth } from "@/Employee/lib/auth";
-import { Eye, EyeOff, Lock, User, LogIn, KeyRound, AlertCircle, ArrowLeft, CheckCircle2, Mail, Clock, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, Lock, User, LogIn, KeyRound, AlertCircle, ArrowLeft, CheckCircle2, Mail, Clock, ShieldCheck, Activity, Layers, Smartphone } from "lucide-react";
 import logoImage from "../../../public/new_logo.jpeg";
 import { useTheme } from "@/contexts/ThemeContext";
 
@@ -243,545 +242,802 @@ export default function Login() {
     }
   };
 
-  // Animation variants
-  const containerVariants: Variants = {
+  // Smooth executive motion curves
+  const easeOut = [0.22, 1, 0.36, 1] as const;
+
+  const panelVariants: Variants = {
     hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { delayChildren: 0.3, staggerChildren: 0.2 } },
+    visible: {
+      opacity: 1,
+      transition: { staggerChildren: 0.08, delayChildren: 0.12 },
+    },
   };
-  const itemVariants: Variants = {
-    hidden: { y: 20, opacity: 0 },
-    visible: { y: 0, opacity: 1, transition: { type: "spring" as const, stiffness: 100, damping: 12 } },
+
+  const brandItemVariants: Variants = {
+    hidden: { opacity: 0, y: 16 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: 0.55, ease: easeOut },
+    },
   };
-  const cardVariants: Variants = {
-    hidden: { scale: 0.8, opacity: 0, y: 50 },
-    visible: { scale: 1, opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 100, damping: 15, mass: 1, when: "beforeChildren", staggerChildren: 0.1 } },
+
+  const stepVariants: Variants = {
+    initial: { opacity: 0, y: 14 },
+    animate: { opacity: 1, y: 0, transition: { duration: 0.32, ease: easeOut } },
+    exit: { opacity: 0, y: -10, transition: { duration: 0.2, ease: easeOut } },
   };
-  const buttonVariants: Variants = {
-    hover: { scale: 1.02, transition: { type: "spring" as const, stiffness: 400, damping: 10 } },
-    tap: { scale: 0.98, transition: { type: "spring" as const, stiffness: 400, damping: 10 } },
-  };
+
   const errorVariants: Variants = {
-    hidden: { opacity: 0, y: -6 },
-    visible: { opacity: 1, y: 0 },
-    exit: { opacity: 0, y: -6 },
+    hidden: { opacity: 0, y: -4, scale: 0.98 },
+    visible: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.22, ease: easeOut } },
+    exit: { opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.15 } },
   };
+
+  const highlights = [
+    {
+      icon: Layers,
+      title: "Projects & Tasks",
+      desc: "Track deliverables, priorities, deadlines, and team assignments in real time.",
+    },
+    {
+      icon: Activity,
+      title: "Live Operations",
+      desc: "Monitor attendance, locations, vehicles, compliance, and active websites.",
+    },
+    {
+      icon: Smartphone,
+      title: "Built for Mobile",
+      desc: "Fast, lightweight workspace designed for field teams and executives alike.",
+    },
+  ];
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="min-h-screen bg-white flex items-center justify-center p-3 sm:p-4 md:p-6 relative overflow-hidden"
-    >
-      <motion.div
-        variants={containerVariants}
-        initial="hidden"
-        animate="visible"
-        className="relative z-10 w-full max-w-[95%] sm:max-w-md md:max-w-xl lg:max-w-2xl"
-      >
+    <div className="min-h-screen w-full bg-[#f8fafc] grid grid-cols-1 lg:grid-cols-12">
+      {/* ── LEFT EXECUTIVE BRAND PANEL (Desktop) ── */}
+      <div className="hidden lg:flex lg:col-span-6 xl:col-span-7 relative overflow-hidden bg-[#0a1d3a] text-white flex-col justify-between p-12 xl:p-16">
+        {/* Layered Navy Architectural Depth */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(30,86,160,0.45)_0%,_rgba(10,29,58,0.92)_58%,_rgba(6,16,33,1)_100%)]"
+        />
+
+        {/* Crisp Architectural Blueprint Grid */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 opacity-[0.11]"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.5) 1px, transparent 1px)",
+            backgroundSize: "56px 56px",
+            maskImage: "radial-gradient(circle at 35% 40%, black 20%, transparent 78%)",
+            WebkitMaskImage: "radial-gradient(circle at 35% 40%, black 20%, transparent 78%)",
+          }}
+        />
+
+        {/* Animated Scanning Hairline Beam (Horizontal) */}
         <motion.div
-          variants={cardVariants}
-          whileHover={{ boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)" }}
-          transition={{ duration: 0.3 }}
+          aria-hidden="true"
+          initial={{ y: "-10vh", opacity: 0 }}
+          animate={{ y: ["0vh", "105vh"], opacity: [0, 0.55, 0.55, 0] }}
+          transition={{ duration: 11, repeat: Infinity, ease: "linear", repeatDelay: 2 }}
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-300/60 to-transparent"
+        />
+
+        {/* Animated Precision Geometric Rings */}
+        <motion.div
+          aria-hidden="true"
+          animate={{ rotate: 360 }}
+          transition={{ duration: 90, repeat: Infinity, ease: "linear" }}
+          className="pointer-events-none absolute -right-44 -bottom-44 h-[520px] w-[520px] rounded-full border border-white/[0.08]"
         >
-          <Card className="bg-white shadow-2xl border border-slate-200 overflow-hidden">
-            {/* Logo */}
-            <div className="flex justify-center pt-6 sm:pt-8 px-6 sm:px-8 pb-2">
-              <div className="h-20 w-28 sm:h-24 sm:w-32 rounded-full bg-white flex items-center justify-center p-2">
-                <img
-                  src={logoImage}
-                  alt="SE7EN Logo"
-                  className="h-full w-full object-contain drop-shadow-lg"
-                  onError={(e) => { e.currentTarget.style.display = "none"; }}
-                />
-              </div>
-            </div>
+          <div className="absolute top-12 left-1/2 -translate-x-1/2 h-2 w-2 rounded-full bg-sky-300/60" />
+        </motion.div>
+        <motion.div
+          aria-hidden="true"
+          animate={{ rotate: -360 }}
+          transition={{ duration: 130, repeat: Infinity, ease: "linear" }}
+          className="pointer-events-none absolute -right-28 -bottom-28 h-[360px] w-[360px] rounded-full border border-dashed border-sky-200/[0.1]"
+        />
 
-            {/* ── STEP: LOGIN ── */}
-            {step === "login" && (
-              <>
-                <CardHeader className="space-y-1.5 sm:space-y-2 p-6 sm:p-8 pt-2 sm:pt-4 text-center">
-                  <motion.div variants={itemVariants}>
-                    <CardTitle className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight bg-gradient-to-r from-slate-900 to-slate-600 bg-clip-text text-transparent">
-                      Welcome Back
-                    </CardTitle>
-                  </motion.div>
-                  <motion.div variants={itemVariants}>
-                    <CardDescription className="text-sm sm:text-base md:text-lg text-slate-500">
-                      Sign in to continue to Task Manager
-                    </CardDescription>
-                  </motion.div>
-                </CardHeader>
+        {/* Top Brand Mark */}
+        <motion.div
+          variants={panelVariants}
+          initial="hidden"
+          animate="visible"
+          className="relative z-10 flex items-center gap-3.5"
+        >
+          <motion.div
+            variants={brandItemVariants}
+            className="h-11 w-11 rounded-xl bg-white p-1.5 shadow-lg shadow-black/25 flex items-center justify-center shrink-0"
+          >
+            <img
+              src={logoImage}
+              alt="SE7EN Logo"
+              className="h-full w-full object-contain"
+              onError={(e) => { e.currentTarget.style.display = "none"; }}
+            />
+          </motion.div>
+          <motion.div variants={brandItemVariants} className="leading-tight">
+            <div className="text-base font-bold tracking-wide text-white">SE7EN</div>
+            <div className="text-xs text-sky-200/75 font-medium">Task Manager</div>
+          </motion.div>
+        </motion.div>
 
-                <CardContent className="space-y-5 sm:space-y-6 p-6 sm:p-8 pt-0">
-                  <motion.div variants={itemVariants} className="space-y-2">
-                    <label className="block text-sm font-medium text-slate-700">Username or Email</label>
-                    <div className="relative group">
-                      <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 group-hover:text-[#133767] transition-colors duration-200" size={18} />
-                      <Input
-                        value={formData.username}
-                        onChange={(e) => {
-                          const v = e.target.value;
-                          setFormData({ ...formData, username: v.charAt(0).toLowerCase() + v.slice(1) });
-                        }}
-                        onKeyDown={handleKeyDown}
-                        placeholder="Enter your username or email"
-                        autoComplete="username"
-                        className="h-11 sm:h-12 text-sm sm:text-base pl-10 pr-4 bg-white border-slate-200 focus:border-[#133767] focus:ring-2 focus:ring-[#133767]/20 transition-all duration-300 group-hover:border-[#133767]/50"
-                      />
+        {/* Center Editorial Headline & Feature Stack */}
+        <motion.div
+          variants={panelVariants}
+          initial="hidden"
+          animate="visible"
+          className="relative z-10 max-w-lg space-y-8 my-auto py-8"
+        >
+          <div className="space-y-4">
+            <motion.h1
+              variants={brandItemVariants}
+              className="text-4xl xl:text-[2.85rem] font-semibold tracking-tight leading-[1.12] text-white"
+            >
+              One workspace for every Se7en company.
+            </motion.h1>
+            <motion.p
+              variants={brandItemVariants}
+              className="text-base text-slate-300/90 leading-relaxed max-w-md"
+            >
+              Coordinate tasks, field teams, operations, and reporting from a single fast, unified command center.
+            </motion.p>
+          </div>
+
+          <motion.div variants={brandItemVariants} className="divide-y divide-white/10 border-y border-white/10">
+            {highlights.map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <motion.div
+                  key={item.title}
+                  initial={{ opacity: 0, x: -12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.45, delay: 0.35 + idx * 0.1, ease: easeOut }}
+                  className="flex items-start gap-4 py-4"
+                >
+                  <div className="mt-0.5 h-9 w-9 rounded-lg bg-white/[0.08] border border-white/10 flex items-center justify-center shrink-0">
+                    <Icon className="h-4 w-4 text-sky-300" />
+                  </div>
+                  <div className="space-y-0.5">
+                    <div className="text-sm font-semibold text-white">{item.title}</div>
+                    <div className="text-xs leading-relaxed text-slate-300/80">{item.desc}</div>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </motion.div>
+        </motion.div>
+
+        {/* Bottom Subtle Status / Attribution */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.6, delay: 0.7 }}
+          className="relative z-10 flex items-center justify-between text-xs text-slate-300/75"
+        >
+          <span>SE7EN Operations Platform</span>
+          <span className="inline-flex items-center gap-2 text-sky-100/85">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            Secure sign-in
+          </span>
+        </motion.div>
+      </div>
+
+      {/* ── RIGHT FORM PANEL ── */}
+      <div className="lg:col-span-6 xl:col-span-5 flex flex-col min-h-screen bg-[#f8fafc]">
+        {/* Mobile Compact Brand Header */}
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: easeOut }}
+          className="lg:hidden relative overflow-hidden bg-[#0a1d3a] text-white px-6 py-6 flex items-center gap-3.5"
+        >
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(30,86,160,0.45)_0%,_rgba(10,29,58,1)_75%)]"
+          />
+          <div className="relative z-10 h-10 w-10 rounded-xl bg-white p-1.5 shadow-md flex items-center justify-center shrink-0">
+            <img
+              src={logoImage}
+              alt="SE7EN Logo"
+              className="h-full w-full object-contain"
+              onError={(e) => { e.currentTarget.style.display = "none"; }}
+            />
+          </div>
+          <div className="relative z-10 leading-tight">
+            <div className="text-base font-bold tracking-wide">SE7EN Task Manager</div>
+            <div className="text-xs text-sky-200/80">One workspace for every Se7en company</div>
+          </div>
+        </motion.div>
+
+        {/* Centered Auth Form */}
+        <div className="flex-1 flex items-center justify-center px-5 py-8 sm:px-10">
+          <div className="w-full max-w-[400px]">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: easeOut }}
+              className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_12px_40px_-16px_rgba(15,23,42,0.12)] p-6 sm:p-8"
+            >
+              <AnimatePresence mode="wait">
+                {/* ── STEP: LOGIN ── */}
+                {step === "login" && (
+                  <motion.div
+                    key="step-login"
+                    variants={stepVariants}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    className="space-y-6"
+                  >
+                    <div className="space-y-1.5">
+                      <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
+                        Welcome back
+                      </h2>
+                      <p className="text-sm text-slate-500">
+                        Sign in to continue to your workspace.
+                      </p>
                     </div>
-                  </motion.div>
 
-                  <motion.div variants={itemVariants} className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <label className="block text-sm font-medium text-slate-700">Password</label>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setForgotEmail(formData.username.includes("@") ? formData.username : "");
-                          setError(null);
-                          setStep("forgot-password");
-                        }}
-                        className="text-xs sm:text-sm text-[#133767] hover:underline font-medium transition-colors"
-                      >
-                        Forgot Password?
-                      </button>
+                    <div className="space-y-4">
+                      <div className="space-y-1.5">
+                        <label htmlFor="login-username" className="block text-sm font-medium text-slate-700">
+                          Username or Email
+                        </label>
+                        <div className="relative group">
+                          <User className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#133767] transition-colors" size={17} />
+                          <Input
+                            id="login-username"
+                            value={formData.username}
+                            onChange={(e) => {
+                              const v = e.target.value;
+                              setFormData({ ...formData, username: v.charAt(0).toLowerCase() + v.slice(1) });
+                            }}
+                            onKeyDown={handleKeyDown}
+                            placeholder="name@se7eninc.com"
+                            autoComplete="username"
+                            className="h-11 text-sm pl-10 pr-4 bg-white border-slate-200 rounded-lg focus:border-[#133767] focus:ring-2 focus:ring-[#133767]/15 transition-all"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <label htmlFor="login-password" className="block text-sm font-medium text-slate-700">
+                            Password
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setForgotEmail(formData.username.includes("@") ? formData.username : "");
+                              setError(null);
+                              setStep("forgot-password");
+                            }}
+                            className="text-xs font-medium text-[#133767] hover:text-[#1a4585] hover:underline transition-colors"
+                          >
+                            Forgot password?
+                          </button>
+                        </div>
+                        <div className="relative group">
+                          <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#133767] transition-colors" size={17} />
+                          <Input
+                            id="login-password"
+                            value={formData.password}
+                            onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                            onKeyDown={handleKeyDown}
+                            type={showPassword ? "text" : "password"}
+                            placeholder="Enter your password"
+                            autoComplete="current-password"
+                            className="h-11 text-sm pl-10 pr-11 bg-white border-slate-200 rounded-lg focus:border-[#133767] focus:ring-2 focus:ring-[#133767]/15 transition-all"
+                          />
+                          <button
+                            type="button"
+                            aria-label={showPassword ? "Hide password" : "Show password"}
+                            onClick={() => setShowPassword(!showPassword)}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#133767] transition-colors p-1.5 rounded-md hover:bg-slate-100"
+                          >
+                            {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                    <div className="relative group">
-                      <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 group-hover:text-[#133767] transition-colors duration-200" size={18} />
-                      <Input
-                        value={formData.password}
-                        onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                        onKeyDown={handleKeyDown}
-                        type={showPassword ? "text" : "password"}
-                        placeholder="Enter your password"
-                        autoComplete="current-password"
-                        className="h-11 sm:h-12 text-sm sm:text-base pl-10 pr-12 bg-white border-slate-200 focus:border-[#133767] focus:ring-2 focus:ring-[#133767]/20 transition-all duration-300 group-hover:border-[#133767]/50"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-[#133767] transition-all duration-200 focus:outline-none p-1 rounded-full hover:bg-[#133767]/10"
-                      >
-                        <motion.div initial={false} animate={{ rotate: showPassword ? 180 : 0 }} transition={{ duration: 0.3, type: "spring", stiffness: 200 }}>
-                          {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+
+                    <AnimatePresence mode="wait">
+                      {error && (
+                        <motion.div
+                          variants={errorVariants}
+                          initial="hidden"
+                          animate="visible"
+                          exit="exit"
+                          className="flex items-start gap-2.5 rounded-lg bg-red-50 p-3 border border-red-200/80"
+                        >
+                          <AlertCircle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
+                          <p className="text-xs leading-relaxed text-red-700 break-words">{error}</p>
                         </motion.div>
-                      </button>
-                    </div>
-                  </motion.div>
+                      )}
+                    </AnimatePresence>
 
-                  <AnimatePresence mode="wait">
-                    {error && (
-                      <motion.div variants={errorVariants} initial="hidden" animate="visible" exit="exit" transition={{ duration: 0.3 }} className="rounded-lg bg-destructive/10 p-3 border border-destructive/20">
-                        <p className="text-sm text-destructive break-words">{error}</p>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-
-                  <motion.div variants={itemVariants}>
-                    <motion.div variants={buttonVariants} whileHover="hover" whileTap="tap">
+                    <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.99 }} transition={{ duration: 0.15 }}>
                       <Button
-                        className="w-full bg-[#133767] hover:bg-[#1a4585] text-white h-12 sm:h-14 text-base sm:text-lg font-semibold shadow-lg shadow-blue-900/20 disabled:opacity-70 disabled:cursor-not-allowed relative overflow-hidden group"
+                        className="w-full h-11 rounded-lg bg-[#133767] hover:bg-[#194682] text-white text-sm font-semibold shadow-sm shadow-[#133767]/25 transition-colors disabled:opacity-70"
                         onClick={onLogin}
                         disabled={isLoading}
                       >
-                        <AnimatePresence mode="wait">
-                          {isLoading ? (
-                            <motion.div key="loading" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="flex items-center justify-center space-x-2">
-                              <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: "linear" }} className="w-5 h-5 border-2 border-white border-t-transparent rounded-full" />
-                              <span>Signing in...</span>
-                            </motion.div>
-                          ) : (
-                            <motion.div key="login" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="flex items-center justify-center space-x-2">
-                              <LogIn size={20} />
-                              <span>Sign In</span>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                        <motion.div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent" initial={{ x: "-100%" }} animate={{ x: "200%" }} transition={{ duration: 2, repeat: Infinity, ease: "linear", repeatDelay: 3 }} />
+                        {isLoading ? (
+                          <span className="flex items-center justify-center gap-2">
+                            <span className="h-4 w-4 border-2 border-white/80 border-t-transparent rounded-full animate-spin" />
+                            Signing in...
+                          </span>
+                        ) : (
+                          <span className="flex items-center justify-center gap-2">
+                            <LogIn size={17} />
+                            Sign in
+                          </span>
+                        )}
                       </Button>
                     </motion.div>
                   </motion.div>
-                </CardContent>
-              </>
-            )}
+                )}
 
-            {/* ── STEP: FORGOT PASSWORD ── */}
-            {step === "forgot-password" && (
-              <>
-                <CardHeader className="space-y-1.5 sm:space-y-2 p-6 sm:p-8 pt-2 sm:pt-4 text-center">
-                  <motion.div variants={itemVariants}>
-                    <div className="flex justify-center mb-3">
-                      <div className="h-12 w-12 rounded-full bg-blue-100 flex items-center justify-center">
-                        <Mail className="h-6 w-6 text-[#133767]" />
+                {/* ── STEP: FORGOT PASSWORD ── */}
+                {step === "forgot-password" && (
+                  <motion.div
+                    key="step-forgot"
+                    variants={stepVariants}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    className="space-y-5"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <div className="h-10 w-10 rounded-xl bg-[#133767]/10 flex items-center justify-center">
+                          <Mail className="h-5 w-5 text-[#133767]" />
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="h-1.5 w-5 rounded-full bg-[#133767]" />
+                          <span className="h-1.5 w-2 rounded-full bg-slate-200" />
+                        </div>
+                      </div>
+                      <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
+                        Reset your password
+                      </h2>
+                      <p className="text-sm text-slate-500">
+                        Enter your account email and we will send a 6-digit reset code.
+                      </p>
+                      <div className="inline-flex items-center gap-1.5 text-xs text-amber-800 bg-amber-50 border border-amber-200/80 rounded-md px-2.5 py-1 font-medium">
+                        <Clock size={13} className="text-amber-600" />
+                        <span>Code expires in 60 minutes</span>
                       </div>
                     </div>
-                    <CardTitle className="text-2xl sm:text-3xl font-bold tracking-tight bg-gradient-to-r from-slate-900 to-slate-600 bg-clip-text text-transparent">
-                      Forgot Password?
-                    </CardTitle>
-                  </motion.div>
-                  <motion.div variants={itemVariants}>
-                    <CardDescription className="text-sm sm:text-base text-slate-500">
-                      Enter your account email. We will send you a 6-digit reset code.
-                    </CardDescription>
-                  </motion.div>
-                  <div className="inline-flex items-center justify-center gap-1.5 px-3 py-1 bg-amber-50 border border-amber-200 rounded-full text-xs text-amber-800 font-medium mx-auto">
-                    <Clock size={14} className="text-amber-600" />
-                    <span>The reset code will expire in 60 minutes</span>
-                  </div>
-                </CardHeader>
 
-                <CardContent className="space-y-5 p-6 sm:p-8 pt-0">
-                  <motion.div variants={itemVariants} className="space-y-2">
-                    <label className="block text-sm font-medium text-slate-700">Account Email</label>
-                    <div className="relative group">
-                      <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 group-hover:text-[#133767] transition-colors duration-200" size={18} />
-                      <Input
-                        value={forgotEmail}
-                        onChange={(e) => setForgotEmail(e.target.value)}
-                        onKeyDown={handleKeyDown}
-                        type="email"
-                        placeholder="name@example.com"
-                        autoFocus
-                        className="h-11 sm:h-12 text-sm pl-10 pr-4 bg-white border-slate-200 focus:border-[#133767] focus:ring-2 focus:ring-[#133767]/20 transition-all duration-300"
-                      />
+                    <div className="space-y-1.5">
+                      <label htmlFor="forgot-email" className="block text-sm font-medium text-slate-700">
+                        Account Email
+                      </label>
+                      <div className="relative group">
+                        <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#133767] transition-colors" size={17} />
+                        <Input
+                          id="forgot-email"
+                          value={forgotEmail}
+                          onChange={(e) => setForgotEmail(e.target.value)}
+                          onKeyDown={handleKeyDown}
+                          type="email"
+                          placeholder="name@se7eninc.com"
+                          autoFocus
+                          className="h-11 text-sm pl-10 pr-4 bg-white border-slate-200 rounded-lg focus:border-[#133767] focus:ring-2 focus:ring-[#133767]/15 transition-all"
+                        />
+                      </div>
                     </div>
-                  </motion.div>
 
-                  <AnimatePresence mode="wait">
-                    {error && (
-                      <motion.div variants={errorVariants} initial="hidden" animate="visible" exit="exit" transition={{ duration: 0.3 }} className="rounded-lg bg-destructive/10 p-3 border border-destructive/20">
-                        <p className="text-sm text-destructive break-words">{error}</p>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                    <AnimatePresence mode="wait">
+                      {error && (
+                        <motion.div
+                          variants={errorVariants}
+                          initial="hidden"
+                          animate="visible"
+                          exit="exit"
+                          className="flex items-start gap-2.5 rounded-lg bg-red-50 p-3 border border-red-200/80"
+                        >
+                          <AlertCircle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
+                          <p className="text-xs leading-relaxed text-red-700 break-words">{error}</p>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
 
-                  <motion.div variants={itemVariants}>
-                    <motion.div variants={buttonVariants} whileHover="hover" whileTap="tap">
+                    <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.99 }} transition={{ duration: 0.15 }}>
                       <Button
-                        className="w-full bg-[#133767] hover:bg-[#1a4585] text-white h-12 text-base font-semibold shadow-lg shadow-blue-900/20 disabled:opacity-70"
+                        className="w-full h-11 rounded-lg bg-[#133767] hover:bg-[#194682] text-white text-sm font-semibold shadow-sm shadow-[#133767]/25 disabled:opacity-70"
                         onClick={onRequestForgotPassword}
                         disabled={isLoading}
                       >
                         {isLoading ? (
-                          <div className="flex items-center justify-center space-x-2">
-                            <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: "linear" }} className="w-5 h-5 border-2 border-white border-t-transparent rounded-full" />
-                            <span>Sending code...</span>
-                          </div>
+                          <span className="flex items-center justify-center gap-2">
+                            <span className="h-4 w-4 border-2 border-white/80 border-t-transparent rounded-full animate-spin" />
+                            Sending code...
+                          </span>
                         ) : (
-                          <div className="flex items-center justify-center space-x-2">
-                            <Mail size={18} />
-                            <span>Send Reset Code (60 min expiry)</span>
-                          </div>
+                          <span className="flex items-center justify-center gap-2">
+                            <Mail size={16} />
+                            Send reset code
+                          </span>
                         )}
                       </Button>
                     </motion.div>
-                  </motion.div>
 
-                  <div className="text-center pt-2">
                     <button
                       type="button"
                       onClick={() => { setStep("login"); setError(null); }}
-                      className="text-sm text-slate-500 hover:text-[#133767] transition-colors flex items-center gap-1 mx-auto"
+                      className="w-full text-xs font-medium text-slate-500 hover:text-[#133767] transition-colors flex items-center justify-center gap-1.5 pt-1"
                     >
                       <ArrowLeft size={14} />
-                      Back to login
+                      Back to sign in
                     </button>
-                  </div>
-                </CardContent>
-              </>
-            )}
+                  </motion.div>
+                )}
 
-            {/* ── STEP: RESET PASSWORD WITH CODE ── */}
-            {step === "reset-password" && (
-              <>
-                <CardHeader className="space-y-1.5 sm:space-y-2 p-6 sm:p-8 pt-2 sm:pt-4 text-center">
-                  <motion.div variants={itemVariants}>
-                    <div className="flex justify-center mb-3">
-                      <div className="h-12 w-12 rounded-full bg-[#133767]/10 flex items-center justify-center">
-                        <KeyRound className="h-6 w-6 text-[#133767]" />
+                {/* ── STEP: RESET PASSWORD WITH CODE ── */}
+                {step === "reset-password" && (
+                  <motion.div
+                    key="step-reset"
+                    variants={stepVariants}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    className="space-y-4"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <div className="h-10 w-10 rounded-xl bg-[#133767]/10 flex items-center justify-center">
+                          <KeyRound className="h-5 w-5 text-[#133767]" />
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="h-1.5 w-2 rounded-full bg-[#133767]/35" />
+                          <span className="h-1.5 w-5 rounded-full bg-[#133767]" />
+                        </div>
+                      </div>
+                      <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
+                        Enter reset code
+                      </h2>
+                      <p className="text-sm text-slate-500 break-words">
+                        Sent to <span className="font-medium text-slate-700">{forgotEmail}</span>. Valid for 60 minutes.
+                      </p>
+                    </div>
+
+                    {infoMessage && (
+                      <div className="rounded-lg bg-emerald-50 p-3 border border-emerald-200/80 text-xs text-emerald-800 font-medium">
+                        {infoMessage}
+                      </div>
+                    )}
+
+                    <div className="space-y-3.5">
+                      <div className="space-y-1.5">
+                        <label htmlFor="reset-code" className="block text-sm font-medium text-slate-700">
+                          6-Digit Code
+                        </label>
+                        <Input
+                          id="reset-code"
+                          value={resetCode}
+                          onChange={(e) => setResetCode(e.target.value)}
+                          onKeyDown={handleKeyDown}
+                          placeholder="123456"
+                          maxLength={6}
+                          className="h-11 text-center tracking-[0.35em] text-base font-mono bg-white border-slate-200 rounded-lg focus:border-[#133767] focus:ring-2 focus:ring-[#133767]/15"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label htmlFor="reset-new-password" className="block text-sm font-medium text-slate-700">
+                          New Password
+                        </label>
+                        <div className="relative group">
+                          <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#133767]" size={17} />
+                          <Input
+                            id="reset-new-password"
+                            value={resetNewPassword}
+                            onChange={(e) => setResetNewPassword(e.target.value)}
+                            onKeyDown={handleKeyDown}
+                            type={showResetNewPass ? "text" : "password"}
+                            placeholder="Minimum 6 characters"
+                            className="h-11 text-sm pl-10 pr-11 bg-white border-slate-200 rounded-lg focus:border-[#133767] focus:ring-2 focus:ring-[#133767]/15"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowResetNewPass(!showResetNewPass)}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#133767] p-1.5 rounded-md hover:bg-slate-100"
+                          >
+                            {showResetNewPass ? <EyeOff size={17} /> : <Eye size={17} />}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label htmlFor="reset-confirm-password" className="block text-sm font-medium text-slate-700">
+                          Confirm New Password
+                        </label>
+                        <div className="relative group">
+                          <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#133767]" size={17} />
+                          <Input
+                            id="reset-confirm-password"
+                            value={resetConfirmPassword}
+                            onChange={(e) => setResetConfirmPassword(e.target.value)}
+                            onKeyDown={handleKeyDown}
+                            type={showResetConfirmPass ? "text" : "password"}
+                            placeholder="Re-enter new password"
+                            className="h-11 text-sm pl-10 pr-11 bg-white border-slate-200 rounded-lg focus:border-[#133767] focus:ring-2 focus:ring-[#133767]/15"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowResetConfirmPass(!showResetConfirmPass)}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#133767] p-1.5 rounded-md hover:bg-slate-100"
+                          >
+                            {showResetConfirmPass ? <EyeOff size={17} /> : <Eye size={17} />}
+                          </button>
+                        </div>
                       </div>
                     </div>
-                    <CardTitle className="text-2xl sm:text-3xl font-bold tracking-tight bg-gradient-to-r from-slate-900 to-slate-600 bg-clip-text text-transparent">
-                      Enter Reset Code
-                    </CardTitle>
-                  </motion.div>
-                  <motion.div variants={itemVariants}>
-                    <CardDescription className="text-sm sm:text-base text-slate-500">
-                      Check your email ({forgotEmail}) for the 6-digit reset code.
-                    </CardDescription>
-                  </motion.div>
-                  <div className="inline-flex items-center justify-center gap-1.5 px-3 py-1 bg-amber-50 border border-amber-200 rounded-full text-xs text-amber-800 font-medium mx-auto">
-                    <Clock size={14} className="text-amber-600" />
-                    <span>Valid for 60 minutes</span>
-                  </div>
-                </CardHeader>
 
-                <CardContent className="space-y-4 p-6 sm:p-8 pt-0">
-                  {infoMessage && (
-                    <div className="rounded-lg bg-green-50 p-3 border border-green-200 text-xs text-green-800 font-medium">
-                      {infoMessage}
-                    </div>
-                  )}
+                    <AnimatePresence mode="wait">
+                      {error && (
+                        <motion.div
+                          variants={errorVariants}
+                          initial="hidden"
+                          animate="visible"
+                          exit="exit"
+                          className="flex items-start gap-2.5 rounded-lg bg-red-50 p-3 border border-red-200/80"
+                        >
+                          <AlertCircle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
+                          <p className="text-xs leading-relaxed text-red-700 break-words">{error}</p>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
 
-                  <motion.div variants={itemVariants} className="space-y-1.5">
-                    <label className="block text-sm font-medium text-slate-700">6-Digit Code</label>
-                    <Input
-                      value={resetCode}
-                      onChange={(e) => setResetCode(e.target.value)}
-                      onKeyDown={handleKeyDown}
-                      placeholder="e.g. 123456"
-                      maxLength={6}
-                      className="h-11 text-center tracking-widest text-lg font-mono bg-white border-slate-200 focus:border-[#133767]"
-                    />
-                  </motion.div>
-
-                  <motion.div variants={itemVariants} className="space-y-1.5">
-                    <label className="block text-sm font-medium text-slate-700">New Password</label>
-                    <div className="relative">
-                      <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
-                      <Input
-                        value={resetNewPassword}
-                        onChange={(e) => setResetNewPassword(e.target.value)}
-                        onKeyDown={handleKeyDown}
-                        type={showResetNewPass ? "text" : "password"}
-                        placeholder="Minimum 6 characters"
-                        className="h-11 text-sm pl-10 pr-12 bg-white border-slate-200 focus:border-[#133767]"
-                      />
-                      <button type="button" onClick={() => setShowResetNewPass(!showResetNewPass)} className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-[#133767] p-1">
-                        {showResetNewPass ? <EyeOff size={18} /> : <Eye size={18} />}
-                      </button>
-                    </div>
-                  </motion.div>
-
-                  <motion.div variants={itemVariants} className="space-y-1.5">
-                    <label className="block text-sm font-medium text-slate-700">Confirm New Password</label>
-                    <div className="relative">
-                      <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
-                      <Input
-                        value={resetConfirmPassword}
-                        onChange={(e) => setResetConfirmPassword(e.target.value)}
-                        onKeyDown={handleKeyDown}
-                        type={showResetConfirmPass ? "text" : "password"}
-                        placeholder="Re-enter new password"
-                        className="h-11 text-sm pl-10 pr-12 bg-white border-slate-200 focus:border-[#133767]"
-                      />
-                      <button type="button" onClick={() => setShowResetConfirmPass(!showResetConfirmPass)} className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-[#133767] p-1">
-                        {showResetConfirmPass ? <EyeOff size={18} /> : <Eye size={18} />}
-                      </button>
-                    </div>
-                  </motion.div>
-
-                  <AnimatePresence mode="wait">
-                    {error && (
-                      <motion.div variants={errorVariants} initial="hidden" animate="visible" exit="exit" transition={{ duration: 0.3 }} className="rounded-lg bg-destructive/10 p-3 border border-destructive/20">
-                        <p className="text-sm text-destructive break-words">{error}</p>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-
-                  <motion.div variants={itemVariants}>
-                    <motion.div variants={buttonVariants} whileHover="hover" whileTap="tap">
+                    <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.99 }} transition={{ duration: 0.15 }}>
                       <Button
-                        className="w-full bg-[#133767] hover:bg-[#1a4585] text-white h-12 text-base font-semibold shadow-lg shadow-blue-900/20 disabled:opacity-70"
+                        className="w-full h-11 rounded-lg bg-[#133767] hover:bg-[#194682] text-white text-sm font-semibold shadow-sm shadow-[#133767]/25 disabled:opacity-70"
                         onClick={onResetPassword}
                         disabled={isLoading}
                       >
                         {isLoading ? (
-                          <div className="flex items-center justify-center space-x-2">
-                            <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: "linear" }} className="w-5 h-5 border-2 border-white border-t-transparent rounded-full" />
-                            <span>Resetting...</span>
-                          </div>
+                          <span className="flex items-center justify-center gap-2">
+                            <span className="h-4 w-4 border-2 border-white/80 border-t-transparent rounded-full animate-spin" />
+                            Resetting...
+                          </span>
                         ) : (
-                          <div className="flex items-center justify-center space-x-2">
-                            <ShieldCheck size={18} />
-                            <span>Reset Password</span>
-                          </div>
+                          <span className="flex items-center justify-center gap-2">
+                            <ShieldCheck size={16} />
+                            Reset password
+                          </span>
                         )}
                       </Button>
                     </motion.div>
-                  </motion.div>
 
-                  <div className="text-center pt-2">
                     <button
                       type="button"
                       onClick={() => { setStep("forgot-password"); setError(null); }}
-                      className="text-sm text-slate-500 hover:text-[#133767] transition-colors flex items-center gap-1 mx-auto"
+                      className="w-full text-xs font-medium text-slate-500 hover:text-[#133767] transition-colors flex items-center justify-center gap-1.5 pt-1"
                     >
                       <ArrowLeft size={14} />
                       Resend code or change email
                     </button>
-                  </div>
-                </CardContent>
-              </>
-            )}
+                  </motion.div>
+                )}
 
-            {/* ── STEP: SET PASSWORD (first time only) ── */}
-            {step === "setup-password" && (
-              <>
-                <CardHeader className="space-y-1.5 sm:space-y-2 p-6 sm:p-8 pt-2 sm:pt-4 text-center">
-                  <motion.div variants={itemVariants}>
-                    <div className="flex justify-center mb-3">
-                      <div className="h-12 w-12 rounded-full bg-[#133767]/10 flex items-center justify-center">
-                        <KeyRound className="h-6 w-6 text-[#133767]" />
+                {/* ── STEP: SET PASSWORD (first time only) ── */}
+                {step === "setup-password" && (
+                  <motion.div
+                    key="step-setup"
+                    variants={stepVariants}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    className="space-y-5"
+                  >
+                    <div className="space-y-2">
+                      <div className="h-10 w-10 rounded-xl bg-[#133767]/10 flex items-center justify-center">
+                        <KeyRound className="h-5 w-5 text-[#133767]" />
+                      </div>
+                      <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
+                        Set your password
+                      </h2>
+                      <p className="text-sm text-slate-500">
+                        Welcome! Create a password for your account. This is a one-time setup.
+                      </p>
+                    </div>
+
+                    <div className="space-y-3.5">
+                      <div className="space-y-1.5">
+                        <label htmlFor="setup-new-password" className="block text-sm font-medium text-slate-700">
+                          New Password
+                        </label>
+                        <div className="relative group">
+                          <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#133767]" size={17} />
+                          <Input
+                            id="setup-new-password"
+                            value={newPassword}
+                            onChange={(e) => setNewPassword(e.target.value)}
+                            onKeyDown={handleKeyDown}
+                            type={showNewPassword ? "text" : "password"}
+                            placeholder="Minimum 6 characters"
+                            autoFocus
+                            className="h-11 text-sm pl-10 pr-11 bg-white border-slate-200 rounded-lg focus:border-[#133767] focus:ring-2 focus:ring-[#133767]/15"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowNewPassword(!showNewPassword)}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#133767] p-1.5 rounded-md hover:bg-slate-100"
+                          >
+                            {showNewPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label htmlFor="setup-confirm-password" className="block text-sm font-medium text-slate-700">
+                          Confirm Password
+                        </label>
+                        <div className="relative group">
+                          <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#133767]" size={17} />
+                          <Input
+                            id="setup-confirm-password"
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            onKeyDown={handleKeyDown}
+                            type={showConfirmPassword ? "text" : "password"}
+                            placeholder="Re-enter your password"
+                            className="h-11 text-sm pl-10 pr-11 bg-white border-slate-200 rounded-lg focus:border-[#133767] focus:ring-2 focus:ring-[#133767]/15"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#133767] p-1.5 rounded-md hover:bg-slate-100"
+                          >
+                            {showConfirmPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                          </button>
+                        </div>
                       </div>
                     </div>
-                    <CardTitle className="text-2xl sm:text-3xl font-bold tracking-tight bg-gradient-to-r from-slate-900 to-slate-600 bg-clip-text text-transparent">
-                      Set Your Password
-                    </CardTitle>
-                  </motion.div>
-                  <motion.div variants={itemVariants}>
-                    <CardDescription className="text-sm sm:text-base text-slate-500">
-                      Welcome! Please create a password for your account. This is a one-time setup.
-                    </CardDescription>
-                  </motion.div>
-                </CardHeader>
 
-                <CardContent className="space-y-5 p-6 sm:p-8 pt-0">
-                  <motion.div variants={itemVariants} className="space-y-2">
-                    <label className="block text-sm font-medium text-slate-700">New Password</label>
-                    <div className="relative group">
-                      <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 group-hover:text-[#133767] transition-colors duration-200" size={18} />
-                      <Input
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        onKeyDown={handleKeyDown}
-                        type={showNewPassword ? "text" : "password"}
-                        placeholder="Minimum 6 characters"
-                        autoFocus
-                        className="h-11 sm:h-12 text-sm pl-10 pr-12 bg-white border-slate-200 focus:border-[#133767] focus:ring-2 focus:ring-[#133767]/20 transition-all duration-300"
-                      />
-                      <button type="button" onClick={() => setShowNewPassword(!showNewPassword)} className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-[#133767] p-1 rounded-full hover:bg-[#133767]/10">
-                        {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                      </button>
-                    </div>
-                  </motion.div>
+                    <AnimatePresence mode="wait">
+                      {error && (
+                        <motion.div
+                          variants={errorVariants}
+                          initial="hidden"
+                          animate="visible"
+                          exit="exit"
+                          className="flex items-start gap-2.5 rounded-lg bg-red-50 p-3 border border-red-200/80"
+                        >
+                          <AlertCircle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
+                          <p className="text-xs leading-relaxed text-red-700 break-words">{error}</p>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
 
-                  <motion.div variants={itemVariants} className="space-y-2">
-                    <label className="block text-sm font-medium text-slate-700">Confirm Password</label>
-                    <div className="relative group">
-                      <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 group-hover:text-[#133767] transition-colors duration-200" size={18} />
-                      <Input
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        onKeyDown={handleKeyDown}
-                        type={showConfirmPassword ? "text" : "password"}
-                        placeholder="Re-enter your password"
-                        className="h-11 sm:h-12 text-sm pl-10 pr-12 bg-white border-slate-200 focus:border-[#133767] focus:ring-2 focus:ring-[#133767]/20 transition-all duration-300"
-                      />
-                      <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-[#133767] p-1 rounded-full hover:bg-[#133767]/10">
-                        {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                      </button>
-                    </div>
-                  </motion.div>
-
-                  <AnimatePresence mode="wait">
-                    {error && (
-                      <motion.div variants={errorVariants} initial="hidden" animate="visible" exit="exit" transition={{ duration: 0.3 }} className="rounded-lg bg-destructive/10 p-3 border border-destructive/20">
-                        <p className="text-sm text-destructive break-words">{error}</p>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-
-                  <motion.div variants={itemVariants}>
-                    <motion.div variants={buttonVariants} whileHover="hover" whileTap="tap">
+                    <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.99 }} transition={{ duration: 0.15 }}>
                       <Button
-                        className="w-full bg-[#133767] hover:bg-[#1a4585] text-white h-12 sm:h-14 text-base font-semibold shadow-lg shadow-blue-900/20 disabled:opacity-70 relative overflow-hidden"
+                        className="w-full h-11 rounded-lg bg-[#133767] hover:bg-[#194682] text-white text-sm font-semibold shadow-sm shadow-[#133767]/25 disabled:opacity-70"
                         onClick={onSetupPassword}
                         disabled={isLoading}
                       >
                         {isLoading ? (
-                          <div className="flex items-center justify-center space-x-2">
-                            <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: "linear" }} className="w-5 h-5 border-2 border-white border-t-transparent rounded-full" />
-                            <span>Saving...</span>
-                          </div>
+                          <span className="flex items-center justify-center gap-2">
+                            <span className="h-4 w-4 border-2 border-white/80 border-t-transparent rounded-full animate-spin" />
+                            Saving...
+                          </span>
                         ) : (
-                          <div className="flex items-center justify-center space-x-2">
-                            <KeyRound size={20} />
-                            <span>Set Password</span>
-                          </div>
+                          <span className="flex items-center justify-center gap-2">
+                            <KeyRound size={16} />
+                            Set password
+                          </span>
                         )}
                       </Button>
                     </motion.div>
-                  </motion.div>
 
-                  <div className="text-center">
-                    <button onClick={() => { setStep("login"); setError(null); }} className="text-sm text-slate-500 hover:text-[#133767] transition-colors flex items-center gap-1 mx-auto">
+                    <button
+                      type="button"
+                      onClick={() => { setStep("login"); setError(null); }}
+                      className="w-full text-xs font-medium text-slate-500 hover:text-[#133767] transition-colors flex items-center justify-center gap-1.5 pt-1"
+                    >
                       <ArrowLeft size={14} />
-                      Back to login
+                      Back to sign in
                     </button>
-                  </div>
-                </CardContent>
-              </>
-            )}
+                  </motion.div>
+                )}
 
-            {/* ── STEP: PASSWORD SET / RESET SUCCESSFULLY ── */}
-            {step === "password-done" && (
-              <>
-                <CardHeader className="space-y-1.5 p-6 sm:p-8 pt-2 sm:pt-4 text-center">
-                  <motion.div variants={itemVariants} initial="hidden" animate="visible">
-                    <div className="flex justify-center mb-3">
-                      <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 200, damping: 10 }} className="h-14 w-14 rounded-full bg-green-100 flex items-center justify-center">
-                        <CheckCircle2 className="h-8 w-8 text-green-600" />
+                {/* ── STEP: PASSWORD SET / RESET SUCCESSFULLY ── */}
+                {step === "password-done" && (
+                  <motion.div
+                    key="step-done"
+                    variants={stepVariants}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    className="space-y-5 text-center"
+                  >
+                    <div className="space-y-3">
+                      <motion.div
+                        initial={{ scale: 0.6, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        transition={{ type: "spring", stiffness: 260, damping: 18 }}
+                        className="mx-auto h-12 w-12 rounded-full bg-emerald-100 flex items-center justify-center"
+                      >
+                        <CheckCircle2 className="h-6 w-6 text-emerald-600" />
                       </motion.div>
+                      <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
+                        Password updated
+                      </h2>
+                      <p className="text-sm text-slate-500">
+                        Your password has been saved. You can sign in now with your new credentials.
+                      </p>
                     </div>
-                    <CardTitle className="text-2xl font-bold text-slate-900">Password Updated!</CardTitle>
-                  </motion.div>
-                  <motion.div variants={itemVariants} initial="hidden" animate="visible">
-                    <CardDescription className="text-sm sm:text-base text-slate-500">
-                      Your password has been saved successfully. You can now log in with your new password.
-                    </CardDescription>
-                  </motion.div>
-                </CardHeader>
-                <CardContent className="p-6 sm:p-8 pt-0">
-                  <motion.div variants={buttonVariants} whileHover="hover" whileTap="tap">
-                    <Button
-                      className="w-full bg-[#133767] hover:bg-[#1a4585] text-white h-12 text-base font-semibold"
-                      onClick={() => { setStep("login"); setError(null); }}
-                    >
-                      <LogIn size={20} className="mr-2" />
-                      Go to Login
-                    </Button>
-                  </motion.div>
-                </CardContent>
-              </>
-            )}
 
-            {/* ── STEP: NO ROLE DEFINED ── */}
-            {step === "no-role" && (
-              <>
-                <CardHeader className="space-y-1.5 p-6 sm:p-8 pt-2 sm:pt-4 text-center">
-                  <motion.div variants={itemVariants} initial="hidden" animate="visible">
-                    <div className="flex justify-center mb-3">
-                      <div className="h-14 w-14 rounded-full bg-amber-100 flex items-center justify-center">
-                        <AlertCircle className="h-8 w-8 text-amber-600" />
+                    <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.99 }} transition={{ duration: 0.15 }}>
+                      <Button
+                        className="w-full h-11 rounded-lg bg-[#133767] hover:bg-[#194682] text-white text-sm font-semibold"
+                        onClick={() => { setStep("login"); setError(null); }}
+                      >
+                        <LogIn size={16} className="mr-2" />
+                        Go to sign in
+                      </Button>
+                    </motion.div>
+                  </motion.div>
+                )}
+
+                {/* ── STEP: NO ROLE DEFINED ── */}
+                {step === "no-role" && (
+                  <motion.div
+                    key="step-norole"
+                    variants={stepVariants}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    className="space-y-5 text-center"
+                  >
+                    <div className="space-y-3">
+                      <div className="mx-auto h-12 w-12 rounded-full bg-amber-100 flex items-center justify-center">
+                        <AlertCircle className="h-6 w-6 text-amber-600" />
                       </div>
+                      <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
+                        Access not configured
+                      </h2>
+                      <p className="text-sm text-slate-500">
+                        Your account does not have a role assigned yet. Please contact your administrator to enable access.
+                      </p>
                     </div>
-                    <CardTitle className="text-2xl font-bold text-slate-900">Access Not Configured</CardTitle>
+
+                    <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.99 }} transition={{ duration: 0.15 }}>
+                      <Button
+                        variant="outline"
+                        className="w-full h-11 rounded-lg border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-semibold"
+                        onClick={() => { setStep("login"); setError(null); }}
+                      >
+                        <ArrowLeft size={16} className="mr-2" />
+                        Back to sign in
+                      </Button>
+                    </motion.div>
                   </motion.div>
-                  <motion.div variants={itemVariants} initial="hidden" animate="visible">
-                    <CardDescription className="text-sm sm:text-base text-slate-500">
-                      Your account does not have a role assigned. Please contact your administrator to set up your access level before logging in.
-                    </CardDescription>
-                  </motion.div>
-                </CardHeader>
-                <CardContent className="p-6 sm:p-8 pt-0">
-                  <motion.div variants={buttonVariants} whileHover="hover" whileTap="tap">
-                    <Button
-                      variant="outline"
-                      className="w-full h-12 text-base font-semibold border-[#133767] text-[#133767] hover:bg-[#133767]/5"
-                      onClick={() => { setStep("login"); setError(null); }}
-                    >
-                      <ArrowLeft size={18} className="mr-2" />
-                      Back to Login
-                    </Button>
-                  </motion.div>
-                </CardContent>
-              </>
-            )}
-          </Card>
-        </motion.div>
-      </motion.div>
-    </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <footer className="px-6 py-5 border-t border-slate-200/70 text-center text-xs text-slate-500">
+          Part of the{" "}
+          <a
+            href="https://se7eninc.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-[#133767] hover:underline"
+          >
+            Se7en
+          </a>{" "}
+          family of companies.
+        </footer>
+      </div>
+    </div>
   );
 }
