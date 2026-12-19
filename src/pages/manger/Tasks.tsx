@@ -116,6 +116,7 @@ import { useRewards } from "@/contexts/RewardContext";
 import FollowUpControlCenter from "@/components/shared/FollowUpControlCenter";
 import { VideoRecorderModal } from "@/components/admin/VideoRecorderModal";
 import { TaskTimeline } from "@/components/shared/TaskTimeline";
+import { ReactionEmojiPicker } from "@/components/shared/ReactionEmojiPicker";
 import { useGlobalTimer } from "@/hooks/useGlobalTimer";
 import { getRemainingTime, getTimerState } from "@/lib/manger/time";
 import CreateExpenseSheet from "@/components/expense/CreateExpenseSheet";
@@ -896,6 +897,7 @@ export default function Tasks() {
   const [selectedProject, setSelectedProject] = useState<ProjectWithTasks | null>(null);
   const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false);
   const [isDirectTask, setIsDirectTask] = useState(false);
+  const [createTaskProjectId, setCreateTaskProjectId] = useState<string>("");
   const [isLoadingProject, setIsLoadingProject] = useState(false);
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>([]);
   const [editSelectedAssignees, setEditSelectedAssignees] = useState<string[]>([]);
@@ -1814,9 +1816,14 @@ export default function Tasks() {
         dropboxAttachments: dropboxSelectedFiles,
       };
 
-      // Only add projectId if not a direct task
-      if (!isDirectTask && selectedProject) {
-        taskPayload.projectId = selectedProject.id;
+      const targetProjectId =
+        createTaskProjectId && createTaskProjectId !== "__none__"
+          ? createTaskProjectId
+          : !isDirectTask && selectedProject
+            ? selectedProject.id
+            : "";
+      if (targetProjectId) {
+        taskPayload.projectId = targetProjectId;
       }
 
       await apiFetch("/api/tasks", {
@@ -1826,13 +1833,14 @@ export default function Tasks() {
 
       await queryClient.invalidateQueries({ queryKey: ["tasks"] });
       await queryClient.invalidateQueries({ queryKey: ["projects"] });
-      if (!isDirectTask && selectedProject?.id) {
-        void loadProject(selectedProject.id);
+      if (targetProjectId && selectedProject?.id === targetProjectId) {
+        void loadProject(targetProjectId);
       }
 
       setIsCreating(false);
       setIsCreateTaskOpen(false);
       setIsDirectTask(false);
+      setCreateTaskProjectId("");
       setFormData({
         title: "",
         description: "",
@@ -3648,9 +3656,25 @@ export default function Tasks() {
                     Upload Logo
                   </button>
                   {projectLogoPreview ? (
-                    <img src={projectLogoPreview} alt="Project Logo" className="w-10 h-10 rounded-md object-cover" />
+                    <div className="relative group inline-block">
+                      <img src={projectLogoPreview} alt="Project Logo" className="w-12 h-12 rounded-md object-cover border border-border" />
+                      <button
+                        type="button"
+                        aria-label="Remove project logo"
+                        title="Remove logo"
+                        onClick={() => {
+                          setProjectLogoFile(null);
+                          setProjectLogoPreview("");
+                          const el = document.getElementById("project-logo-input") as HTMLInputElement | null;
+                          if (el) el.value = "";
+                        }}
+                        className="absolute -top-2 -right-2 bg-destructive text-white rounded-full w-5 h-5 flex items-center justify-center shadow text-[10px] hover:scale-110 transition-transform"
+                      >
+                        ✕
+                      </button>
+                    </div>
                   ) : (
-                    <div className="w-10 h-10 rounded-md bg-muted/40 flex items-center justify-center text-xs text-muted-foreground">No logo</div>
+                    <div className="w-12 h-12 rounded-md bg-muted/40 flex items-center justify-center text-[10px] text-muted-foreground">No logo</div>
                   )}
                 </div>
                 <input
@@ -3677,23 +3701,54 @@ export default function Tasks() {
               <div className="sm:col-span-2 space-y-1.5">
                 <label className="text-sm font-medium">Project Attachments</label>
                 <div className="space-y-2">
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
-                      className="py-2 px-3 border border-border rounded-md text-sm hover:bg-muted flex-1"
+                      className="py-2 px-3 border border-border rounded-md text-sm hover:bg-muted flex-1 min-w-[120px] flex items-center justify-center gap-1.5"
+                      onClick={() => {
+                        const el = document.getElementById("project-photos-input-manager") as HTMLInputElement | null;
+                        el?.click();
+                      }}
+                    >
+                      <ImageIcon className="h-4 w-4 text-primary" />+ Add Photo
+                    </button>
+                    <button
+                      type="button"
+                      className="py-2 px-3 border border-border rounded-md text-sm hover:bg-muted flex-1 min-w-[120px]"
                       onClick={() => {
                         const el = document.getElementById("project-attachments-input") as HTMLInputElement | null;
                         el?.click();
                       }}
                     >
-                      + Add Files/Images
+                      + Add Files
                     </button>
                     {ROLE_GROUPS.DROPBOX_ALLOWED.includes(currentRole) && (
-                      <button type="button" className="py-2 px-3 border border-border rounded-md text-sm hover:bg-muted flex-1 flex items-center justify-center gap-2" onClick={() => { setDropboxPickerTarget("project"); setIsDropboxPickerOpen(true); }}>
+                      <button type="button" className="py-2 px-3 border border-border rounded-md text-sm hover:bg-muted flex-1 min-w-[110px] flex items-center justify-center gap-2" onClick={() => { setDropboxPickerTarget("project"); setIsDropboxPickerOpen(true); }}>
                         <DropboxIcon size={14} />Dropbox
                       </button>
                     )}
                   </div>
+                  <input
+                    id="project-photos-input-manager"
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={async (e) => {
+                      const files = Array.from(e.target.files ?? []);
+                      if (!files.length) return;
+                      const previews = await Promise.all(files.map(file => new Promise<string>((resolve) => {
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+                        reader.readAsDataURL(file);
+                      })));
+                      setProjectAttachmentFiles((prev) => [...prev, ...files]);
+                      if (typeof setProjectAttachmentPreviews === "function") {
+                        setProjectAttachmentPreviews((prev) => [...prev, ...previews]);
+                      }
+                      e.target.value = "";
+                    }}
+                  />
                   <input
                     id="project-attachments-input"
                     type="file"
@@ -3889,14 +3944,14 @@ export default function Tasks() {
 
         <Dialog open={isCreateTaskOpen} onOpenChange={(open) => {
           setIsCreateTaskOpen(open);
-          if (!open) setIsDirectTask(false);
+          if (!open) { setIsDirectTask(false); setCreateTaskProjectId(""); }
         }}>
           <DialogContent className="w-[95vw] sm:max-w-[620px] max-h-[85dvh] sm:max-h-[90vh] overflow-y-auto overscroll-contain pb-6 sm:pb-4">
             <DialogHeader>
-              <DialogTitle>{isDirectTask ? "Create Standalone Task" : "Create Task"}</DialogTitle>
+              <DialogTitle>Create Task</DialogTitle>
               <DialogDescription>
                 {isDirectTask 
-                  ? "Create a new standalone task without a project." 
+                  ? "Create a standalone task or optionally assign it to a project." 
                   : "Create a new task under the selected project."}
               </DialogDescription>
             </DialogHeader>
@@ -3909,6 +3964,27 @@ export default function Tasks() {
               className="space-y-4"
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {isDirectTask && !isCreateOpen && (
+                  <div className="sm:col-span-2 space-y-1.5">
+                    <label className="text-sm font-medium">Project (Optional)</label>
+                    <Select
+                      value={createTaskProjectId || "__none__"}
+                      onValueChange={(val) => setCreateTaskProjectId(val === "__none__" ? "" : val)}
+                    >
+                      <SelectTrigger className="h-10 text-sm">
+                        <SelectValue placeholder="No project (Standalone task)" />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-60 z-[160]">
+                        <SelectItem value="__none__">No project (Standalone task)</SelectItem>
+                        {projects.map((p) => (
+                          <SelectItem key={p.id} value={p.id}>
+                            {p.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
                 <div className="sm:col-span-2 space-y-1.5">
                   <label className="text-sm font-medium">Task Title *</label>
                   <Input
@@ -4414,7 +4490,7 @@ export default function Tasks() {
                                           {/* Emoji reaction trigger — appears on hover */}
                                           {editingCommentId !== c.id && (
                                             <div className={cn(
-                                              "absolute -top-4 opacity-0 group-hover/bubble:opacity-100 transition-opacity flex items-center gap-1 bg-background border border-border shadow-sm rounded-full px-1.5 py-0.5 z-20",
+                                              "absolute -top-4 opacity-100 sm:opacity-0 sm:group-hover/bubble:opacity-100 transition-opacity flex items-center gap-1 bg-background border border-border shadow-sm rounded-full px-1.5 py-0.5 z-20",
                                               isMe ? "right-0" : "left-0"
                                             )}>
                                               <Popover open={openReactionPopoverId === c.id} onOpenChange={(open) => setOpenReactionPopoverId(open ? c.id : null)}>
@@ -4423,19 +4499,13 @@ export default function Tasks() {
                                                     <Smile className="w-3.5 h-3.5" />
                                                   </button>
                                                 </PopoverTrigger>
-                                                <PopoverContent className="w-fit p-1.5 grid grid-cols-2 sm:grid-cols-4 gap-1" align={isMe ? "end" : "start"}>
-                                                  {["👍", "❤️", "🔥", "🚀", "👏", "🎉", "😮", "🙏"].map(emoji => (
-                                                    <button
-                                                      key={emoji}
-                                                      onClick={() => {
-                                                        void toggleReaction(c.id, emoji);
-                                                        setOpenReactionPopoverId(null);
-                                                      }}
-                                                      className="p-1.5 hover:bg-muted rounded text-lg transition-transform hover:scale-125"
-                                                    >
-                                                      {emoji}
-                                                    </button>
-                                                  ))}
+                                                <PopoverContent className="w-fit p-1.5" align={isMe ? "end" : "start"}>
+                                                  <ReactionEmojiPicker
+                                                    onSelect={(emoji) => {
+                                                      void toggleReaction(c.id, emoji);
+                                                      setOpenReactionPopoverId(null);
+                                                    }}
+                                                  />
                                                 </PopoverContent>
                                               </Popover>
                                             </div>

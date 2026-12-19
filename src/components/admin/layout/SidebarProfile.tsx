@@ -194,7 +194,7 @@ export function SidebarProfile() {
             {notificationsQuery.data?.length === 0 ? (
               <div className="p-4 text-center text-xs text-muted-foreground">No notifications</div>
             ) : (
-              notificationsQuery.data?.slice(0, 5).map(n => (
+              notificationsQuery.data?.map(n => (
                 <DropdownMenuItem key={n.id} className="text-xs">{n.content}</DropdownMenuItem>
               ))
             )}

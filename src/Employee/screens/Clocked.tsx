@@ -30,8 +30,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Clock, LogIn, LogOut, Timer, Calendar, History, ClipboardList, AlertCircle, AlertTriangle, Mic, MicOff, Type } from "lucide-react";
-import { getTodayTimeEntry, clockIn, submitScrumAndClockOut, getEmployeeTimeEntryHistory, getEmployeeProfile, submitEODReport, getOnboardingStatus } from "../lib/api";
+import { Clock, LogIn, LogOut, Timer, Calendar, History, ClipboardList, AlertCircle, AlertTriangle, Mic, MicOff, Type, Coffee, Utensils, Play } from "lucide-react";
+import { getTodayTimeEntry, clockIn, submitScrumAndClockOut, getEmployeeTimeEntryHistory, getEmployeeProfile, submitEODReport, getOnboardingStatus, startBreak, endBreak, startLunch, endLunch } from "../lib/api";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 
@@ -76,6 +76,8 @@ export default function EmployeeClocked() {
   });
   const [validationError, setValidationError] = useState("");
   const [onboardingStatus, setOnboardingStatus] = useState<string>("not_started");
+  const [currentStatus, setCurrentStatus] = useState<"AVAILABLE" | "BREAK" | "LUNCH">("AVAILABLE");
+  const [breakActionLoading, setBreakActionLoading] = useState(false);
   const [inputType, setInputType] = useState<"text" | "voice">("text");
   const [isRecording, setIsRecording] = useState(false);
   const [transcription, setTranscription] = useState("");
@@ -121,6 +123,7 @@ export default function EmployeeClocked() {
         ]);
         setTimeEntry(entryRes.item);
         setEmployeeName(profileRes.item.name);
+        setCurrentStatus(((profileRes.item as any)?.current_status || "AVAILABLE") as "AVAILABLE" | "BREAK" | "LUNCH");
         setOnboardingStatus(onboardingRes.item.overallStatus);
 
         if (entryRes.item) {
@@ -174,6 +177,50 @@ export default function EmployeeClocked() {
     setInputType("text");
     setTranscription("");
     setIsRecording(false);
+  };
+
+  const handleToggleBreak = async () => {
+    setBreakActionLoading(true);
+    try {
+      if (currentStatus === "BREAK") {
+        await endBreak();
+        setCurrentStatus("AVAILABLE");
+        toast.success("Welcome back! Break ended.");
+      } else {
+        if (currentStatus === "LUNCH") {
+          await endLunch();
+        }
+        await startBreak();
+        setCurrentStatus("BREAK");
+        toast.success("Clocked out for break. Your shift remains open.");
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to update break status");
+    } finally {
+      setBreakActionLoading(false);
+    }
+  };
+
+  const handleToggleLunch = async () => {
+    setBreakActionLoading(true);
+    try {
+      if (currentStatus === "LUNCH") {
+        await endLunch();
+        setCurrentStatus("AVAILABLE");
+        toast.success("Welcome back! Lunch ended.");
+      } else {
+        if (currentStatus === "BREAK") {
+          await endBreak();
+        }
+        await startLunch();
+        setCurrentStatus("LUNCH");
+        toast.success("Clocked out for lunch. Your shift remains open.");
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to update lunch status");
+    } finally {
+      setBreakActionLoading(false);
+    }
   };
 
   const handleScrumSubmit = async () => {
@@ -425,14 +472,27 @@ export default function EmployeeClocked() {
             </div>
             <Badge 
               variant="outline" 
-              className={isClockedIn 
-                ? "border-green-500 text-green-700 bg-green-50" 
-                : isClockedOut 
-                  ? "border-blue-500 text-blue-700 bg-blue-50" 
-                  : "border-gray-500 text-gray-700 bg-gray-50"
+              className={
+                isClockedIn && currentStatus === "BREAK"
+                  ? "border-amber-500 text-amber-700 bg-amber-50"
+                  : isClockedIn && currentStatus === "LUNCH"
+                    ? "border-orange-500 text-orange-700 bg-orange-50"
+                    : isClockedIn 
+                      ? "border-green-500 text-green-700 bg-green-50" 
+                      : isClockedOut 
+                        ? "border-blue-500 text-blue-700 bg-blue-50" 
+                        : "border-gray-500 text-gray-700 bg-gray-50"
               }
             >
-              {isClockedIn ? "In Progress" : isClockedOut ? "Complete" : "Ready"}
+              {isClockedIn && currentStatus === "BREAK"
+                ? "On Break"
+                : isClockedIn && currentStatus === "LUNCH"
+                  ? "On Lunch"
+                  : isClockedIn
+                    ? "In Progress"
+                    : isClockedOut
+                      ? "Complete"
+                      : "Ready"}
             </Badge>
           </div>
         </CardContent>
@@ -490,26 +550,69 @@ export default function EmployeeClocked() {
           <CardDescription>Record your attendance for today</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-col sm:flex-row gap-4">
-            <Button
-              size="lg"
-              className="flex-1 bg-green-600 hover:bg-green-700"
-              onClick={handleClockIn}
-              disabled={!!(isClockedIn || isClockedOut || actionLoading || !isOnboardingApproved)}
-              title={!isOnboardingApproved ? "Complete onboarding first" : ""}
-            >
-              <LogIn className="h-5 w-5 mr-2" />
-              {actionLoading && !isClockedIn ? "Processing..." : !isOnboardingApproved ? "Onboarding Required" : "Clock In"}
-            </Button>
-            <Button
-              size="lg"
-              className="flex-1 bg-blue-600 hover:bg-blue-700"
-              onClick={handleClockOutClick}
-              disabled={!!(!isClockedIn || actionLoading)}
-            >
-              <LogOut className="h-5 w-5 mr-2" />
-              {actionLoading && isClockedIn ? "Processing..." : "Clock Out"}
-            </Button>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col sm:flex-row gap-3">
+              <Button
+                size="lg"
+                className="flex-1 bg-green-600 hover:bg-green-700"
+                onClick={handleClockIn}
+                disabled={!!(isClockedIn || isClockedOut || actionLoading || !isOnboardingApproved)}
+                title={!isOnboardingApproved ? "Complete onboarding first" : ""}
+              >
+                <LogIn className="h-5 w-5 mr-2" />
+                {actionLoading && !isClockedIn ? "Processing..." : !isOnboardingApproved ? "Onboarding Required" : "Clock In"}
+              </Button>
+              <Button
+                size="lg"
+                variant="outline"
+                className={
+                  currentStatus === "BREAK"
+                    ? "flex-1 border-amber-500 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                    : "flex-1 border-amber-500/60 text-amber-700 hover:bg-amber-50"
+                }
+                onClick={handleToggleBreak}
+                disabled={!isClockedIn || actionLoading || breakActionLoading}
+              >
+                {currentStatus === "BREAK" ? <Play className="h-5 w-5 mr-2" /> : <Coffee className="h-5 w-5 mr-2" />}
+                {breakActionLoading
+                  ? "Updating..."
+                  : currentStatus === "BREAK"
+                    ? "End Break (Resume Shift)"
+                    : "Clock Out for Break"}
+              </Button>
+              <Button
+                size="lg"
+                variant="outline"
+                className={
+                  currentStatus === "LUNCH"
+                    ? "flex-1 border-orange-500 bg-orange-50 text-orange-800 hover:bg-orange-100"
+                    : "flex-1 border-orange-500/60 text-orange-700 hover:bg-orange-50"
+                }
+                onClick={handleToggleLunch}
+                disabled={!isClockedIn || actionLoading || breakActionLoading}
+              >
+                {currentStatus === "LUNCH" ? <Play className="h-5 w-5 mr-2" /> : <Utensils className="h-5 w-5 mr-2" />}
+                {breakActionLoading
+                  ? "Updating..."
+                  : currentStatus === "LUNCH"
+                    ? "End Lunch (Resume Shift)"
+                    : "Clock Out for Lunch"}
+              </Button>
+              <Button
+                size="lg"
+                className="flex-1 bg-blue-600 hover:bg-blue-700"
+                onClick={handleClockOutClick}
+                disabled={!!(!isClockedIn || actionLoading)}
+              >
+                <LogOut className="h-5 w-5 mr-2" />
+                {actionLoading && isClockedIn ? "Processing..." : "Clock Out (End Shift)"}
+              </Button>
+            </div>
+            {isClockedIn && (currentStatus === "BREAK" || currentStatus === "LUNCH") && (
+              <p className="text-xs text-center font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-md py-2 px-3">
+                You are currently clocked out for {currentStatus === "BREAK" ? "a break" : "lunch"}. Tap &quot;End {currentStatus === "BREAK" ? "Break" : "Lunch"}&quot; above when you return — your shift stays open.
+              </p>
+            )}
           </div>
           {isClockedOut && (
             <p className="text-sm text-muted-foreground text-center mt-4">

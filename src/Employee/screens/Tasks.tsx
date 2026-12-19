@@ -2241,9 +2241,25 @@ export default function Tasks() {
                     Upload Logo
                   </button>
                   {projectLogoPreview ? (
-                    <img src={projectLogoPreview} alt="Project Logo" className="w-10 h-10 rounded-md object-cover" />
+                    <div className="relative group inline-block">
+                      <img src={projectLogoPreview} alt="Project Logo" className="w-12 h-12 rounded-md object-cover border border-border" />
+                      <button
+                        type="button"
+                        aria-label="Remove project logo"
+                        title="Remove logo"
+                        onClick={() => {
+                          setProjectLogoFile(null);
+                          setProjectLogoPreview("");
+                          const el = document.getElementById("project-logo-input") as HTMLInputElement | null;
+                          if (el) el.value = "";
+                        }}
+                        className="absolute -top-2 -right-2 bg-destructive text-white rounded-full w-5 h-5 flex items-center justify-center shadow text-[10px] hover:scale-110 transition-transform"
+                      >
+                        ✕
+                      </button>
+                    </div>
                   ) : (
-                    <div className="w-10 h-10 rounded-md bg-muted/40 flex items-center justify-center text-xs text-muted-foreground">No logo</div>
+                    <div className="w-12 h-12 rounded-md bg-muted/40 flex items-center justify-center text-[10px] text-muted-foreground">No logo</div>
                   )}
                 </div>
                 <input
@@ -2271,16 +2287,50 @@ export default function Tasks() {
               <div className="sm:col-span-2 space-y-1.5">
                 <label className="text-sm font-medium">Project Attachments</label>
                 <div className="space-y-2">
-                  <button
-                    type="button"
-                    className="py-2 px-3 border border-border rounded-md text-sm hover:bg-muted w-full"
-                    onClick={() => {
-                      const el = document.getElementById("project-attachments-input") as HTMLInputElement | null;
-                      el?.click();
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className="py-2 px-3 border border-border rounded-md text-sm hover:bg-muted flex-1 min-w-[120px] flex items-center justify-center gap-1.5"
+                      onClick={() => {
+                        const el = document.getElementById("project-photos-input-employee") as HTMLInputElement | null;
+                        el?.click();
+                      }}
+                    >
+                      + Add Photo
+                    </button>
+                    <button
+                      type="button"
+                      className="py-2 px-3 border border-border rounded-md text-sm hover:bg-muted flex-1 min-w-[120px]"
+                      onClick={() => {
+                        const el = document.getElementById("project-attachments-input") as HTMLInputElement | null;
+                        el?.click();
+                      }}
+                    >
+                      + Add Files
+                    </button>
+                  </div>
+                  <input
+                    id="project-photos-input-employee"
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    aria-label="Upload project photos"
+                    onChange={async (e) => {
+                      const files = Array.from(e.target.files ?? []);
+                      if (!files.length) return;
+                      const previews = await Promise.all(files.map(file => new Promise<string>((resolve) => {
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+                        reader.readAsDataURL(file);
+                      })));
+                      setProjectAttachmentFiles((prev) => [...prev, ...files]);
+                      if (typeof setProjectAttachmentPreviews === "function") {
+                        setProjectAttachmentPreviews((prev) => [...prev, ...previews]);
+                      }
+                      e.target.value = "";
                     }}
-                  >
-                    + Add Files/Images
-                  </button>
+                  />
                   <input
                     id="project-attachments-input"
                     type="file"
@@ -2323,7 +2373,7 @@ export default function Tasks() {
                               setProjectAttachmentFiles((prev) => prev.filter((_, i) => i !== idx));
                               setProjectAttachmentPreviews((prev) => prev.filter((_, i) => i !== idx));
                             }}
-                            className="absolute top-0 right-0 bg-destructive/90 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-xs"
+                            className="absolute top-0 right-0 bg-destructive/90 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity text-xs"
                           >
                             ✕
                           </button>

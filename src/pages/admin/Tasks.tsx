@@ -127,6 +127,7 @@ import FollowUpControlCenter from "@/components/shared/FollowUpControlCenter";
 import { VideoRecorderModal } from "@/components/admin/VideoRecorderModal";
 import { VideoUploadField } from "@/components/admin/VideoUploadField";
 import { TaskTimeline } from "@/components/shared/TaskTimeline";
+import { ReactionEmojiPicker } from "@/components/shared/ReactionEmojiPicker";
 import { renderMessageContent } from "@/lib/linkify";
 
 function ProjectLogoImg({ projectId, projectName, logoUrl, hasLogo }: { projectId: string; projectName: string; logoUrl?: string; hasLogo?: boolean }) {
@@ -883,6 +884,7 @@ export default function Tasks() {
   const [selectedProject, setSelectedProject] = useState<ProjectWithTasks | null>(null);
   const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false);
   const [isDirectTask, setIsDirectTask] = useState(false);
+  const [createTaskProjectId, setCreateTaskProjectId] = useState<string>("");
   const [isLoadingProject, setIsLoadingProject] = useState(false);
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>([]);
   const [editSelectedAssignees, setEditSelectedAssignees] = useState<string[]>([]);
@@ -2077,8 +2079,14 @@ export default function Tasks() {
         dropboxAttachments: dropboxSelectedFiles,
       };
 
-      if (!isDirectTask && selectedProject) {
-        taskPayload.projectId = selectedProject.id;
+      const targetProjectId =
+        createTaskProjectId && createTaskProjectId !== "__none__"
+          ? createTaskProjectId
+          : !isDirectTask && selectedProject
+            ? selectedProject.id
+            : "";
+      if (targetProjectId) {
+        taskPayload.projectId = targetProjectId;
       }
 
       await apiFetch("/api/tasks", {
@@ -2088,13 +2096,14 @@ export default function Tasks() {
 
       await queryClient.invalidateQueries({ queryKey: ["tasks"] });
       await queryClient.invalidateQueries({ queryKey: ["projects"] });
-      if (!isDirectTask && selectedProject?.id) {
-        void loadProject(selectedProject.id);
+      if (targetProjectId && selectedProject?.id === targetProjectId) {
+        void loadProject(targetProjectId);
       }
 
       setIsCreating(false);
       setIsCreateTaskOpen(false);
       setIsDirectTask(false);
+      setCreateTaskProjectId("");
       setFormData({
         title: "",
         description: "",
@@ -4395,21 +4404,60 @@ export default function Tasks() {
                   >
                     <ImageIcon className="h-3.5 w-3.5" /> Pick from Images
                   </button>
-                  {projectLogoPreview ? <img src={projectLogoPreview} alt="Project Logo" className="w-10 h-10 rounded-md object-cover" /> : <div className="w-10 h-10 rounded-md bg-muted/40 flex items-center justify-center text-xs text-muted-foreground">No logo</div>}
+                  {projectLogoPreview ? (
+                    <div className="relative group inline-block">
+                      <img src={projectLogoPreview} alt="Project Logo" className="w-12 h-12 rounded-md object-cover border border-border" />
+                      <button
+                        type="button"
+                        aria-label="Remove project logo"
+                        title="Remove logo"
+                        onClick={() => {
+                          setProjectLogoFile(null);
+                          setProjectLogoPreview("");
+                          const el = document.getElementById("project-logo-input") as HTMLInputElement | null;
+                          if (el) el.value = "";
+                        }}
+                        className="absolute -top-2 -right-2 bg-destructive text-white rounded-full w-5 h-5 flex items-center justify-center shadow text-[10px] hover:scale-110 transition-transform"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="w-12 h-12 rounded-md bg-muted/40 flex items-center justify-center text-[10px] text-muted-foreground">No logo</div>
+                  )}
                 </div>
                 <input id="project-logo-input" type="file" accept="image/*" className="hidden" onChange={async (e) => { const file = e.target.files?.[0] ?? null; if (file) { const compressed = await resizeImageIfNeeded(file, 400, 400, 0.85); setProjectLogoFile(compressed); const reader = new FileReader(); reader.onload = () => { setProjectLogoPreview(typeof reader.result === "string" ? reader.result : ""); }; reader.readAsDataURL(compressed); } else { setProjectLogoFile(null); setProjectLogoPreview(""); } }} />
               </div>
               <div className="sm:col-span-2 space-y-1.5">
                 <label className="text-sm font-medium">Project Attachments</label>
                 <div className="space-y-2">
-                  <div className="flex gap-2">
-                    <button type="button" className="py-2 px-3 border border-border rounded-md text-sm hover:bg-muted flex-1" onClick={() => { const el = document.getElementById("project-attachments-input") as HTMLInputElement | null; el?.click(); }}>+ Add Files/Images</button>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className="py-2 px-3 border border-border rounded-md text-sm hover:bg-muted flex-1 min-w-[120px] flex items-center justify-center gap-1.5" onClick={() => { const el = document.getElementById("project-photos-input") as HTMLInputElement | null; el?.click(); }}>
+                      <ImageIcon className="h-4 w-4 text-primary" />+ Add Photo
+                    </button>
+                    <button type="button" className="py-2 px-3 border border-border rounded-md text-sm hover:bg-muted flex-1 min-w-[120px]" onClick={() => { const el = document.getElementById("project-attachments-input") as HTMLInputElement | null; el?.click(); }}>+ Add Files</button>
                     {Boolean(currentRole) && (ROLE_GROUPS.DROPBOX_ALLOWED as readonly string[]).includes(currentRole) && (
-                      <button type="button" className="py-2 px-3 border border-border rounded-md text-sm hover:bg-muted flex-1 flex items-center justify-center gap-2" onClick={() => { setDropboxPickerTarget("project"); setIsDropboxPickerOpen(true); }}>
+                      <button type="button" className="py-2 px-3 border border-border rounded-md text-sm hover:bg-muted flex-1 min-w-[110px] flex items-center justify-center gap-2" onClick={() => { setDropboxPickerTarget("project"); setIsDropboxPickerOpen(true); }}>
                         <DropboxIcon size={14} />Dropbox
                       </button>
                     )}
                   </div>
+                  <input id="project-photos-input" type="file" accept="image/*" multiple className="hidden" onChange={async (e) => {
+  const files = Array.from(e.target.files ?? []);
+  if (!files.length) return;
+  const processedFiles = await Promise.all(files.map(async (f) => {
+    if (f.type.startsWith("image/")) return await resizeImageIfNeeded(f, 1200, 1200, 0.8);
+    return f;
+  }));
+  const previews = await Promise.all(processedFiles.map(file => new Promise<string>((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+    reader.readAsDataURL(file);
+  })));
+  setProjectAttachmentFiles((prev) => [...prev, ...processedFiles]);
+  setProjectAttachmentPreviews((prev) => [...prev, ...previews]);
+  e.target.value = "";
+}} />
                   <input id="project-attachments-input" type="file" accept="*" multiple className="hidden" onChange={async (e) => {
   const files = Array.from(e.target.files ?? []);
   if (!files.length) return;
@@ -4428,7 +4476,7 @@ export default function Tasks() {
   setProjectAttachmentPreviews((prev) => [...prev, ...previews]);
   e.target.value = "";
 }} />
-                  {projectAttachmentFiles.length > 0 && (<div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[200px] overflow-y-auto border border-border rounded-md p-2">{projectAttachmentFiles.map((file, idx) => (<div key={idx} className="relative group">{projectAttachmentPreviews[idx] ? (<img src={projectAttachmentPreviews[idx]} alt={file.name} className="w-full h-20 object-cover rounded-md" />) : (<div className="w-full h-20 bg-muted rounded-md flex items-center justify-center text-xs text-muted-foreground truncate px-2">📄 {file.name}</div>)}<button type="button" onClick={() => { setProjectAttachmentFiles((prev) => prev.filter((_, i) => i !== idx)); setProjectAttachmentPreviews((prev) => prev.filter((_, i) => i !== idx)); }} className="absolute top-0 right-0 bg-destructive/90 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-xs">✕</button></div>))}</div>)}
+                  {projectAttachmentFiles.length > 0 && (<div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[200px] overflow-y-auto border border-border rounded-md p-2">{projectAttachmentFiles.map((file, idx) => (<div key={idx} className="relative group">{projectAttachmentPreviews[idx] ? (<img src={projectAttachmentPreviews[idx]} alt={file.name} className="w-full h-20 object-cover rounded-md" />) : (<div className="w-full h-20 bg-muted rounded-md flex items-center justify-center text-xs text-muted-foreground truncate px-2">📄 {file.name}</div>)}<button type="button" onClick={() => { setProjectAttachmentFiles((prev) => prev.filter((_, i) => i !== idx)); setProjectAttachmentPreviews((prev) => prev.filter((_, i) => i !== idx)); }} className="absolute top-0 right-0 bg-destructive/90 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity text-xs">✕</button></div>))}</div>)}
                   {projectDropboxSelectedFiles.length > 0 && (
                     <div className="border border-border rounded-md p-2 space-y-1.5 bg-muted/30">
                       <p className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5"><DropboxIcon size={12} />Dropbox Files (External)</p>
@@ -4552,7 +4600,7 @@ export default function Tasks() {
       </Dialog>
 
       {/* Create Task Dialog - same as before */}
-      <Dialog open={isCreateTaskOpen} onOpenChange={(open) => { setIsCreateTaskOpen(open); if (!open) setIsDirectTask(false); }}>
+      <Dialog open={isCreateTaskOpen} onOpenChange={(open) => { setIsCreateTaskOpen(open); if (!open) { setIsDirectTask(false); setCreateTaskProjectId(""); } }}>
         <DialogContent 
           className="w-[95vw] max-w-[95vw] sm:max-w-[620px] max-h-[85dvh] sm:max-h-[90vh] overflow-y-auto overscroll-contain rounded-lg pb-6 sm:pb-4"
           onPointerDownOutside={(e) => {
@@ -4562,9 +4610,30 @@ export default function Tasks() {
             }
           }}
         >
-          <DialogHeader><DialogTitle>{isDirectTask ? "Create Standalone Task" : "Create Task"}</DialogTitle><DialogDescription>{isDirectTask ? "Create a new standalone task without a project." : "Create a new task under the selected project."}</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>{isDirectTask ? "Create Task" : "Create Task"}</DialogTitle><DialogDescription>{isDirectTask ? "Create a standalone task or optionally assign it to a project." : "Create a new task under the selected project."}</DialogDescription></DialogHeader>
           <form onSubmit={(e) => { e.preventDefault(); void (isCreateOpen ? addTaskToProject() : handleCreateTask()); }} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {isDirectTask && !isCreateOpen && (
+                <div className="sm:col-span-2 space-y-1.5">
+                  <label className="text-sm font-medium">Project (Optional)</label>
+                  <Select
+                    value={createTaskProjectId || "__none__"}
+                    onValueChange={(val) => setCreateTaskProjectId(val === "__none__" ? "" : val)}
+                  >
+                    <SelectTrigger className="h-10 text-sm">
+                      <SelectValue placeholder="No project (Standalone task)" />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-60 z-[160]">
+                      <SelectItem value="__none__">No project (Standalone task)</SelectItem>
+                      {projects.map((p) => (
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
               <div className="sm:col-span-2 space-y-1.5">
                 <label className="text-sm font-medium">Task Title *</label>
                 <Input 
@@ -4742,7 +4811,7 @@ export default function Tasks() {
   setAttachmentFiles((prev) => [...prev, ...processedFiles]);
   setAttachmentFilePreviews((prev) => [...prev, ...previews]);
   e.target.value = "";
-}} />{attachmentFiles.length > 0 && (<div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[200px] overflow-y-auto border border-border rounded-md p-2">{attachmentFiles.map((file, idx) => (<div key={idx} className="relative group">{attachmentFilePreviews[idx] ? (<img src={attachmentFilePreviews[idx]} alt={file.name} className="w-full h-20 object-cover rounded-md" />) : (<div className="w-full h-20 bg-muted rounded-md flex items-center justify-center text-xs text-muted-foreground truncate px-2">📄 {file.name}</div>)}<button type="button" onClick={() => { setAttachmentFiles((prev) => prev.filter((_, i) => i !== idx)); setAttachmentFilePreviews((prev) => prev.filter((_, i) => i !== idx)); }} className="absolute top-0 right-0 bg-destructive/90 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-xs">✕</button></div>))}</div>)}{dropboxSelectedFiles.length > 0 && (<div className="border border-border rounded-md p-2 space-y-1.5 bg-muted/30"><p className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5"><DropboxIcon size={12} />Dropbox Files (External)</p>{dropboxSelectedFiles.map((dbf, idx) => (<div key={idx} className="flex items-center gap-2 bg-background rounded-md px-2.5 py-1.5 border border-border text-sm"><FileText className="w-4 h-4 text-blue-400 flex-shrink-0" /><span className="flex-1 truncate text-foreground">{dbf.file_name}</span><span className="text-xs text-muted-foreground">{dbf.file_size > 0 ? formatBytes(dbf.file_size) : ""}</span><button type="button" onClick={() => setDropboxSelectedFiles((prev) => prev.filter((_, i) => i !== idx))} className="text-muted-foreground hover:text-destructive transition-colors">✕</button></div>))}</div>)}</div></div>
+}} />{attachmentFiles.length > 0 && (<div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[200px] overflow-y-auto border border-border rounded-md p-2">{attachmentFiles.map((file, idx) => (<div key={idx} className="relative group">{attachmentFilePreviews[idx] ? (<img src={attachmentFilePreviews[idx]} alt={file.name} className="w-full h-20 object-cover rounded-md" />) : (<div className="w-full h-20 bg-muted rounded-md flex items-center justify-center text-xs text-muted-foreground truncate px-2">📄 {file.name}</div>)}<button type="button" onClick={() => { setAttachmentFiles((prev) => prev.filter((_, i) => i !== idx)); setAttachmentFilePreviews((prev) => prev.filter((_, i) => i !== idx)); }} className="absolute top-0 right-0 bg-destructive/90 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity text-xs">✕</button></div>))}</div>)}{dropboxSelectedFiles.length > 0 && (<div className="border border-border rounded-md p-2 space-y-1.5 bg-muted/30"><p className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5"><DropboxIcon size={12} />Dropbox Files (External)</p>{dropboxSelectedFiles.map((dbf, idx) => (<div key={idx} className="flex items-center gap-2 bg-background rounded-md px-2.5 py-1.5 border border-border text-sm"><FileText className="w-4 h-4 text-blue-400 flex-shrink-0" /><span className="flex-1 truncate text-foreground">{dbf.file_name}</span><span className="text-xs text-muted-foreground">{dbf.file_size > 0 ? formatBytes(dbf.file_size) : ""}</span><button type="button" onClick={() => setDropboxSelectedFiles((prev) => prev.filter((_, i) => i !== idx))} className="text-muted-foreground hover:text-destructive transition-colors">✕</button></div>))}</div>)}</div></div>
             
           </form>
         </DialogContent>
@@ -5179,7 +5248,7 @@ export default function Tasks() {
                                     )}>
                                       {/* Reaction Trigger */}
                                       <div className={cn(
-                                        "absolute -top-4 opacity-0 group-hover/bubble:opacity-100 transition-opacity flex items-center gap-1 bg-background border border-border shadow-sm rounded-full px-1.5 py-0.5 z-20",
+                                        "absolute -top-4 opacity-100 sm:opacity-0 sm:group-hover/bubble:opacity-100 transition-opacity flex items-center gap-1 bg-background border border-border shadow-sm rounded-full px-1.5 py-0.5 z-20",
                                         isMe ? "right-0" : "left-0"
                                       )}>
                                         <Popover open={openReactionPopoverId === c.id} onOpenChange={(open) => setOpenReactionPopoverId(open ? c.id : null)}>
@@ -5188,19 +5257,13 @@ export default function Tasks() {
                                               <Smile className="w-3.5 h-3.5" />
                                             </button>
                                           </PopoverTrigger>
-                                          <PopoverContent className="w-fit p-1.5 grid grid-cols-2 sm:grid-cols-4 gap-1" align={isMe ? "end" : "start"}>
-                                            {["👍", "❤️", "🔥", "🚀", "👏", "🎉", "😮", "🙏"].map(emoji => (
-                                              <button
-                                                key={emoji}
-                                                onClick={() => {
-                                                  toggleReaction(c.id, emoji);
-                                                  setOpenReactionPopoverId(null);
-                                                }}
-                                                className="p-1.5 hover:bg-muted rounded text-lg transition-transform hover:scale-125"
-                                              >
-                                                {emoji}
-                                              </button>
-                                            ))}
+                                          <PopoverContent className="w-fit p-1.5" align={isMe ? "end" : "start"}>
+                                            <ReactionEmojiPicker
+                                              onSelect={(emoji) => {
+                                                toggleReaction(c.id, emoji);
+                                                setOpenReactionPopoverId(null);
+                                              }}
+                                            />
                                           </PopoverContent>
                                         </Popover>
                                       </div>
@@ -6058,9 +6121,25 @@ export default function Tasks() {
                     <ImageIcon className="h-3.5 w-3.5" /> Pick from Images
                   </button>
                   {editProjectLogoPreview ? (
-                    <img src={editProjectLogoPreview} alt="Project Logo" className="w-10 h-10 rounded-md object-cover" />
+                    <div className="relative group inline-block">
+                      <img src={editProjectLogoPreview} alt="Project Logo" className="w-12 h-12 rounded-md object-cover border border-border" />
+                      <button
+                        type="button"
+                        aria-label="Remove project logo"
+                        title="Remove logo"
+                        onClick={() => {
+                          setEditProjectLogoFile(null);
+                          setEditProjectLogoPreview("");
+                          const el = document.getElementById("edit-project-logo-input") as HTMLInputElement | null;
+                          if (el) el.value = "";
+                        }}
+                        className="absolute -top-2 -right-2 bg-destructive text-white rounded-full w-5 h-5 flex items-center justify-center shadow text-[10px] hover:scale-110 transition-transform"
+                      >
+                        ✕
+                      </button>
+                    </div>
                   ) : (
-                    <div className="w-10 h-10 rounded-md bg-muted/40 flex items-center justify-center text-xs text-muted-foreground">No logo</div>
+                    <div className="w-12 h-12 rounded-md bg-muted/40 flex items-center justify-center text-[10px] text-muted-foreground">No logo</div>
                   )}
                 </div>
                 <input

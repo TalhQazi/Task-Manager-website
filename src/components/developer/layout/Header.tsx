@@ -77,8 +77,7 @@ export function Header({ onMenuClick }: HeaderProps) {
 
   const notifications = (notificationsQuery.data || [])
     .slice()
-    .sort((a, b) => String(b.timestamp || "").localeCompare(String(a.timestamp || "")))
-    .slice(0, 4);
+    .sort((a, b) => String(b.timestamp || "").localeCompare(String(a.timestamp || "")));
 
   const unreadCount = (notificationsQuery.data || []).filter((n) => n.status !== "read").length;
 

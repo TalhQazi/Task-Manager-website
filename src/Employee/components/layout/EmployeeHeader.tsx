@@ -471,7 +471,7 @@ export function EmployeeHeader({ onMenuClick }: EmployeeHeaderProps) {
   const notificationsQuery = useQuery({
     queryKey: ["employee-notifications"],
     queryFn: async () => {
-      const res = await apiFetch<{ items?: Notification[] } | Notification[]>("/api/notifications?type=broadcast");
+      const res = await apiFetch<{ items?: Notification[] } | Notification[]>("/api/notifications?type=broadcast&limit=100");
       const items = Array.isArray(res) ? res : Array.isArray((res as { items?: Notification[] })?.items) ? (res as { items?: Notification[] }).items : [];
       return items.map((m: Notification) => ({ ...m, id: String(m.id || (m as any)._id || "") })).filter((m: Notification) => Boolean(m.id));
     },
@@ -526,8 +526,7 @@ export function EmployeeHeader({ onMenuClick }: EmployeeHeaderProps) {
 
   const notifications = (notificationsQuery.data || [])
     .slice()
-    .sort((a: Notification, b: Notification) => String(b.timestamp || "").localeCompare(String(a.timestamp || "")))
-    .slice(0, 4);
+    .sort((a: Notification, b: Notification) => String(b.timestamp || "").localeCompare(String(a.timestamp || "")));
 
   const unreadCount = (notificationsQuery.data || []).filter((n: Notification) => n.status !== "read").length;
 

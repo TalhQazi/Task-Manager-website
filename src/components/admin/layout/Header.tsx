@@ -571,7 +571,7 @@ export function Header({ onMenuClick }: HeaderProps) {
   const notificationsQuery = useQuery({
     queryKey: ["admin-notifications"],
     queryFn: async () => {
-      const res = await apiFetch<{ items?: MessageApi[] } | MessageApi[]>("/api/messages?type=broadcast");
+      const res = await apiFetch<{ items?: MessageApi[] } | MessageApi[]>("/api/messages?type=broadcast&limit=100");
       const items = Array.isArray(res) ? res : Array.isArray(res?.items) ? res.items : [];
       return items
         .map((m: any) => ({
@@ -612,8 +612,7 @@ export function Header({ onMenuClick }: HeaderProps) {
     .slice()
     .sort((a, b) =>
       String(b.timestamp || b.createdAt || "").localeCompare(String(a.timestamp || a.createdAt || ""))
-    )
-    .slice(0, 8);
+    );
 
   const unreadCount = notifications.length;
   const unreadMessageCount = (messagesQuery.data || []).reduce((sum, c) => sum + (c.unreadCount || 0), 0);
