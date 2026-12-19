@@ -322,21 +322,8 @@ function normalizeTask(t: TaskApi): Task {
 
 async function filesToAttachments(files: File[]) {
   if (!files || files.length === 0) return [];
-  return Promise.all(
-    files.map(async (file) => {
-      if (file.size > 2 * 1024 * 1024 || !file.type.startsWith("image/")) {
-        return await uploadTaskFileWithChunks(file);
-      }
-      return await new Promise<{ fileName: string; url: string; mimeType: string; size: number }>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = () => reject(new Error("Failed to read file"));
-        reader.onload = () => {
-          resolve({ fileName: file.name, url: typeof reader.result === "string" ? reader.result : "", mimeType: file.type, size: file.size });
-        };
-        reader.readAsDataURL(file);
-      });
-    }),
-  );
+  // Always upload via binary multipart/chunked endpoints to keep JSON requests tiny
+  return Promise.all(files.map((file) => uploadTaskFileWithChunks(file)));
 }
 
 const priorityClasses: Record<Task["priority"], string> = {
@@ -1090,20 +1077,15 @@ export default function Tasks() {
       const description = projectDescription?.trim() || "—";
 
       const projectLogo = projectLogoFile
-        ? await new Promise<ProjectLogo>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onerror = () => reject(new Error("Failed to read project logo"));
-          reader.onload = () => {
-            const url = typeof reader.result === "string" ? reader.result : "";
-            resolve({
-              fileName: projectLogoFile.name,
-              url,
-              mimeType: projectLogoFile.type,
-              size: projectLogoFile.size,
-            });
-          };
-          reader.readAsDataURL(projectLogoFile);
-        })
+        ? await (async (): Promise<ProjectLogo> => {
+            const uploaded = await uploadTaskFileWithChunks(projectLogoFile);
+            return {
+              fileName: uploaded.fileName || projectLogoFile.name,
+              url: uploaded.url,
+              mimeType: uploaded.mimeType || projectLogoFile.type,
+              size: uploaded.size || projectLogoFile.size,
+            };
+          })()
         : undefined;
 
       const tasksToCreate: CreateProjectTaskDraft[] =

@@ -651,77 +651,42 @@ async function filesToAttachments(
 ): Promise<Array<{ fileName: string; url: string; mimeType: string; size: number }>> {
   if (!files || files.length === 0) return [];
 
-  const hasLargeOrNonImage = files.some((f) => f.size > 2 * 1024 * 1024 || !isImageFile(f));
-
-  if (hasLargeOrNonImage) {
-    if (files.some((f) => f.size > 5 * 1024 * 1024)) {
-      const uploadedItems: Array<{ fileName: string; url: string; mimeType: string; size: number }> = [];
-      for (let i = 0; i < files.length; i++) {
-        const f = files[i];
-        const uploaded = await uploadTaskFileWithChunks(
-          f,
-          onProgress
-            ? (info) =>
-                onProgress({
-                  ...info,
-                  percent: Math.min(100, Math.round(((i + info.percent / 100) / files.length) * 100)),
-                })
-            : undefined,
-          signal
-        );
-        uploadedItems.push(uploaded);
-      }
-      return uploadedItems;
+  // Always upload attachments via multipart/chunked binary endpoints so
+  // POST /api/projects and POST /api/tasks stay tiny (~1 KB) and never time out.
+  if (files.some((f) => f.size > 5 * 1024 * 1024)) {
+    const uploadedItems: Array<{ fileName: string; url: string; mimeType: string; size: number }> = [];
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      const uploaded = await uploadTaskFileWithChunks(
+        f,
+        onProgress
+          ? (info) =>
+              onProgress({
+                ...info,
+                percent: Math.min(100, Math.round(((i + info.percent / 100) / files.length) * 100)),
+              })
+          : undefined,
+        signal
+      );
+      uploadedItems.push(uploaded);
     }
-
-    const fd = new FormData();
-    files.forEach((f) => fd.append("files", f));
-    const token = getAuthState().token || (typeof localStorage !== "undefined" ? localStorage.getItem("token") : null);
-    const res = await uploadWithProgress<{ items: Array<{ fileName: string; url: string; mimeType: string; size: number }> }>({
-      url: `${getApiBaseUrl()}/api/tasks/attachments/upload`,
-      formData: fd,
-      token,
-      onProgress,
-      signal,
-    });
-    if (res && res.items && res.items.length) {
-      return res.items;
-    }
-    throw new Error("Failed to receive uploaded attachments from server.");
+    return uploadedItems;
   }
 
-  const results = await Promise.all(
-    files.map(async (file) => {
-      let url = "";
-      if (isImageFile(file)) {
-        try {
-          url = await compressImageToDataUrl(file);
-        } catch {
-          url = await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result || ""));
-            reader.onerror = () => reject(new Error("Failed to read file"));
-            reader.readAsDataURL(file);
-          });
-        }
-      } else {
-        url = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result || ""));
-          reader.onerror = () => reject(new Error("Failed to read file"));
-          reader.readAsDataURL(file);
-        });
-      }
-      return {
-        fileName: file.name,
-        url,
-        mimeType: file.type,
-        size: file.size,
-      };
-    })
-  );
-
-  return results;
+  const fd = new FormData();
+  files.forEach((f) => fd.append("files", f));
+  const token = getAuthState().token || (typeof localStorage !== "undefined" ? localStorage.getItem("token") : null);
+  const res = await uploadWithProgress<{ items: Array<{ fileName: string; url: string; mimeType: string; size: number }> }>({
+    url: `${getApiBaseUrl()}/api/tasks/attachments/upload`,
+    formData: fd,
+    token,
+    onProgress,
+    signal,
+  });
+  if (res && res.items && res.items.length) {
+    return res.items;
+  }
+  throw new Error("Failed to receive uploaded attachments from server.");
 }
 
 const priorityClasses = {
@@ -1946,32 +1911,15 @@ export default function Tasks() {
       const description = projectDescription?.trim() || "—";
 
       const projectLogo = projectLogoFile
-        ? await (async () => {
-          try {
-            const url = await compressImageToDataUrl(projectLogoFile);
+        ? await (async (): Promise<ProjectLogo> => {
+            const uploaded = await uploadTaskFileWithChunks(projectLogoFile);
             return {
-              fileName: projectLogoFile.name,
-              url,
-              mimeType: projectLogoFile.type,
-              size: projectLogoFile.size,
+              fileName: uploaded.fileName || projectLogoFile.name,
+              url: uploaded.url,
+              mimeType: uploaded.mimeType || projectLogoFile.type,
+              size: uploaded.size || projectLogoFile.size,
             };
-          } catch (e) {
-            return new Promise<ProjectLogo>((resolve, reject) => {
-              const reader = new FileReader();
-              reader.onerror = () => reject(new Error("Failed to read project logo"));
-              reader.onload = () => {
-                const url = typeof reader.result === "string" ? reader.result : "";
-                resolve({
-                  fileName: projectLogoFile.name,
-                  url,
-                  mimeType: projectLogoFile.type,
-                  size: projectLogoFile.size,
-                });
-              };
-              reader.readAsDataURL(projectLogoFile);
-            });
-          }
-        })()
+          })()
         : undefined;
 
       const tasksToCreate: CreateProjectTaskDraft[] = projectTasks;
