@@ -6,7 +6,7 @@ import { Input } from "@/components/admin/ui/input";
 import { getAuthState, setAuthState, type UserRole } from "@/lib/auth";
 import { login, setupPassword, requestForgotPassword, resetPasswordWithCode } from "@/lib/apiClient";
 import { setEmployeeAuth } from "@/Employee/lib/auth";
-import { Eye, EyeOff, Lock, User, LogIn, KeyRound, AlertCircle, ArrowLeft, CheckCircle2, Mail, Clock, ShieldCheck, Activity, Layers, Smartphone } from "lucide-react";
+import { Eye, EyeOff, Lock, User, LogIn, KeyRound, AlertCircle, ArrowLeft, CheckCircle2, Mail, Clock, ShieldCheck, Activity, Layers } from "lucide-react";
 import logoImage from "../../../public/new_logo.jpeg";
 import { useTheme } from "@/contexts/ThemeContext";
 
@@ -285,11 +285,6 @@ export default function Login() {
       title: "Live Operations",
       desc: "Monitor attendance, locations, vehicles, compliance, and active websites.",
     },
-    {
-      icon: Smartphone,
-      title: "Built for Mobile",
-      desc: "Fast, lightweight workspace designed for field teams and executives alike.",
-    },
   ];
 
   return (
@@ -301,6 +296,29 @@ export default function Login() {
           aria-hidden="true"
           className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(30,86,160,0.45)_0%,_rgba(10,29,58,0.92)_58%,_rgba(6,16,33,1)_100%)]"
         />
+
+        {/* Background Logo Watermark */}
+        <motion.div
+          aria-hidden="true"
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 0.18, scale: [1, 1.03, 1] }}
+          transition={{
+            opacity: { duration: 1.1, ease: easeOut },
+            scale: { duration: 18, repeat: Infinity, ease: "easeInOut" },
+          }}
+          className="pointer-events-none absolute inset-0 flex items-center justify-center p-10 mix-blend-screen"
+          style={{
+            maskImage: "radial-gradient(ellipse at center, black 42%, transparent 86%)",
+            WebkitMaskImage: "radial-gradient(ellipse at center, black 42%, transparent 86%)",
+          }}
+        >
+          <img
+            src={logoImage}
+            alt=""
+            className="w-[88%] max-w-[680px] object-contain invert hue-rotate-180 select-none"
+            onError={(e) => { e.currentTarget.style.display = "none"; }}
+          />
+        </motion.div>
 
         {/* Crisp Architectural Blueprint Grid */}
         <div
@@ -437,6 +455,13 @@ export default function Login() {
           <div
             aria-hidden="true"
             className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(30,86,160,0.45)_0%,_rgba(10,29,58,1)_75%)]"
+          />
+          <img
+            src={logoImage}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-4 top-1/2 -translate-y-1/2 h-28 w-auto object-contain opacity-[0.18] invert hue-rotate-180 mix-blend-screen select-none"
+            onError={(e) => { e.currentTarget.style.display = "none"; }}
           />
           <div className="relative z-10 h-10 w-10 rounded-xl bg-white p-1.5 shadow-md flex items-center justify-center shrink-0">
             <img
