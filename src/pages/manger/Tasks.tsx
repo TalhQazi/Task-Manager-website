@@ -111,7 +111,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import MilestoneBadge from "@/components/shared/MilestoneBadge";
 import { useSocket } from "@/contexts/SocketContext";
 import { useTaskBlasterContext } from "@/contexts/TaskBlasterContext";
-import jsPDF from "jspdf";
 import { Pagination } from "@/components/Pagination";
 import { useRewards } from "@/contexts/RewardContext";
 import FollowUpControlCenter from "@/components/shared/FollowUpControlCenter";
@@ -255,6 +254,7 @@ type TaskApiAttachmentFields = {
 interface ProjectLogo {
   fileName?: string;
   url?: string;
+  hasLogo?: boolean;
   mimeType?: string;
   size?: number;
 }
@@ -344,7 +344,7 @@ function getAttachmentCounts(attachments?: any[], attachment?: any) {
   return { images, files };
 }
 
-function ProjectLogoImg({ projectId, projectName, logoUrl }: { projectId: string; projectName: string; logoUrl?: string }) {
+function ProjectLogoImg({ projectId, projectName, logoUrl, hasLogo }: { projectId: string; projectName: string; logoUrl?: string; hasLogo?: boolean }) {
   const [src, setSrc] = useState<string | null | undefined>(undefined);
   const [error, setError] = useState(false);
 
@@ -355,9 +355,13 @@ function ProjectLogoImg({ projectId, projectName, logoUrl }: { projectId: string
       setError(false);
       return;
     }
+    if (hasLogo === false) {
+      setSrc(null);
+      setError(false);
+      return;
+    }
     
-    // logoUrl is undefined or empty string — fetch from dedicated endpoint
-    // Empty string means the list API stripped a base64 value stored in MongoDB
+    // logoUrl is empty string — fetch from dedicated endpoint (stripped base64)
     let cancelled = false;
     setSrc(undefined);
 
@@ -375,13 +379,15 @@ function ProjectLogoImg({ projectId, projectName, logoUrl }: { projectId: string
         }
       });
     return () => { cancelled = true; };
-  }, [projectId, logoUrl]);
+  }, [projectId, logoUrl, hasLogo]);
 
   if (src && !error) {
     return (
       <img 
         src={src} 
         alt={`${projectName} logo`} 
+        loading="lazy"
+        decoding="async"
         className="w-10 h-10 rounded-md object-cover flex-shrink-0 border border-border" 
         onError={() => setError(true)}
       />
@@ -419,7 +425,7 @@ function TaskAttachmentImg({ taskId, attachmentUrl, onPreview }: { taskId: strin
 
   if (src) return (
     <div className="w-full h-full relative group/task-att cursor-zoom-in" onClick={() => onPreview?.(src, "Task Attachment")}>
-      <img src={src} alt="Task preview" className="w-full h-full object-cover" />
+      <img src={src} alt="Task preview" loading="lazy" decoding="async" className="w-full h-full object-cover" />
       <div className="absolute inset-0 bg-black/40 opacity-100 sm:opacity-0 sm:group-hover/task-att:opacity-100 flex items-center justify-center transition-all duration-200">
         <Maximize2 className="w-5 h-5 text-white" />
       </div>
@@ -2320,6 +2326,7 @@ export default function Tasks() {
 
   const handlePrintTask = async (task: Task) => {
     try {
+      const { default: jsPDF } = await import("jspdf");
       const doc = new jsPDF({ orientation: "p", unit: "pt", format: "a4" });
 
       const pageWidth = doc.internal.pageSize.getWidth();
@@ -3083,6 +3090,7 @@ export default function Tasks() {
                 projectId={selectedProject.id} 
                 projectName={selectedProject.name} 
                 logoUrl={selectedProject.logo?.url} 
+                hasLogo={selectedProject.logo?.hasLogo}
               />
               <div className="min-w-0">
                 <h2 className="font-bold text-lg truncate leading-tight flex items-center gap-2">
@@ -3307,7 +3315,7 @@ export default function Tasks() {
                         <div className="cursor-pointer flex flex-col flex-1" onClick={() => void loadProject(project.id)}>
                           <div className="flex items-center gap-3 mb-3 pr-8">
                             <span className="flex-shrink-0 text-[10px] font-black text-muted-foreground/30 w-4">{projectNumber}</span>
-                            <ProjectLogoImg projectId={project.id} projectName={project.name} logoUrl={project.logo?.url} />
+                            <ProjectLogoImg projectId={project.id} projectName={project.name} logoUrl={project.logo?.url} hasLogo={project.logo?.hasLogo} />
                             <div className="min-w-0 flex-1 pr-8">
                               <p className="font-bold text-[15px] truncate group-hover:text-primary transition-colors">{project.name}</p>
                               <p className="text-[11px] text-muted-foreground truncate leading-tight">{project.description || "No description"}</p>

@@ -116,7 +116,6 @@ import { resizeImageIfNeeded } from "@/lib/imageResizer";
 import { getAuthState } from "@/lib/auth";
 import { ROLE_GROUPS } from "@/constants/roles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import jsPDF from "jspdf";
 import { useSocket } from "@/contexts/SocketContext";
 import { Pagination } from "@/components/Pagination";
 import { useTaskBlasterContext } from "@/contexts/TaskBlasterContext";
@@ -130,7 +129,7 @@ import { VideoUploadField } from "@/components/admin/VideoUploadField";
 import { TaskTimeline } from "@/components/shared/TaskTimeline";
 import { renderMessageContent } from "@/lib/linkify";
 
-function ProjectLogoImg({ projectId, projectName, logoUrl }: { projectId: string; projectName: string; logoUrl?: string }) {
+function ProjectLogoImg({ projectId, projectName, logoUrl, hasLogo }: { projectId: string; projectName: string; logoUrl?: string; hasLogo?: boolean }) {
   const [src, setSrc] = useState<string | null | undefined>(undefined);
   const [error, setError] = useState(false);
 
@@ -141,9 +140,14 @@ function ProjectLogoImg({ projectId, projectName, logoUrl }: { projectId: string
       setError(false);
       return;
     }
+    // Skip network request when the server explicitly tells us there is no logo
+    if (hasLogo === false) {
+      setSrc(null);
+      setError(false);
+      return;
+    }
     
-    // logoUrl is undefined or empty string — fetch from dedicated endpoint
-    // Empty string means the list API stripped a base64 value stored in MongoDB
+    // logoUrl is empty string — fetch from dedicated endpoint (stripped base64)
     let cancelled = false;
     setSrc(undefined);
 
@@ -161,13 +165,15 @@ function ProjectLogoImg({ projectId, projectName, logoUrl }: { projectId: string
         }
       });
     return () => { cancelled = true; };
-  }, [projectId, logoUrl]);
+  }, [projectId, logoUrl, hasLogo]);
 
   if (src && !error) {
     return (
       <img 
         src={src} 
         alt={`${projectName} logo`} 
+        loading="lazy"
+        decoding="async"
         className="w-10 h-10 rounded-md object-cover flex-shrink-0 border border-border" 
         onError={() => setError(true)}
       />
@@ -185,13 +191,18 @@ function ProjectLogoImg({ projectId, projectName, logoUrl }: { projectId: string
   );
 }
 
-function ProjectLogoImgLarge({ projectId, projectName, logoUrl }: { projectId: string; projectName: string; logoUrl?: string }) {
+function ProjectLogoImgLarge({ projectId, projectName, logoUrl, hasLogo }: { projectId: string; projectName: string; logoUrl?: string; hasLogo?: boolean }) {
   const [src, setSrc] = useState<string | null | undefined>(undefined);
   const [error, setError] = useState(false);
 
   useEffect(() => {
     if (logoUrl && logoUrl.length > 0) {
       setSrc(toProxiedUrl(logoUrl) || logoUrl);
+      setError(false);
+      return;
+    }
+    if (hasLogo === false) {
+      setSrc(null);
       setError(false);
       return;
     }
@@ -212,13 +223,15 @@ function ProjectLogoImgLarge({ projectId, projectName, logoUrl }: { projectId: s
         }
       });
     return () => { cancelled = true; };
-  }, [projectId, logoUrl]);
+  }, [projectId, logoUrl, hasLogo]);
 
   if (src && !error) {
     return (
       <img 
         src={src} 
         alt={`${projectName} logo`} 
+        loading="lazy"
+        decoding="async"
         className="w-full h-full object-cover rounded-xl border border-border" 
         onError={() => setError(true)}
       />
@@ -256,7 +269,7 @@ function TaskAttachmentImg({ taskId, attachmentUrl, onPreview }: { taskId: strin
 
   if (src) return (
     <div className="w-full h-full relative group/task-att cursor-zoom-in" onClick={() => onPreview?.(src, "Task Attachment")}>
-      <img src={src} alt="Task preview" className="w-full h-full object-cover" />
+      <img src={src} alt="Task preview" loading="lazy" decoding="async" className="w-full h-full object-cover" />
       <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/task-att:opacity-100 flex items-center justify-center transition-all duration-200">
         <Maximize2 className="w-5 h-5 text-white" />
       </div>
@@ -480,6 +493,7 @@ type TaskApiAttachmentFields = {
 interface ProjectLogo {
   fileName?: string;
   url?: string;
+  hasLogo?: boolean;
   mimeType?: string;
   size?: number;
 }
@@ -2620,6 +2634,7 @@ export default function Tasks() {
 
   const handlePrintTask = async (task: Task) => {
     try {
+      const { default: jsPDF } = await import("jspdf");
       const doc = new jsPDF({ orientation: "p", unit: "pt", format: "a4" });
 
       const pageWidth = doc.internal.pageSize.getWidth();
@@ -3496,6 +3511,7 @@ export default function Tasks() {
                 projectId={selectedProject.id} 
                 projectName={selectedProject.name} 
                 logoUrl={selectedProject.logo?.url} 
+                hasLogo={selectedProject.logo?.hasLogo}
               />
             </div>
 
@@ -3796,7 +3812,7 @@ export default function Tasks() {
                           >
                             <div className="flex items-center gap-2 mb-2">
                               <span className="flex-shrink-0 text-xs font-bold text-primary w-fit text-right min-w-[20px]">{projectNumber}.</span>
-                              <ProjectLogoImg projectId={project.id} projectName={project.name} logoUrl={project.logo?.url} />
+                              <ProjectLogoImg projectId={project.id} projectName={project.name} logoUrl={project.logo?.url} hasLogo={project.logo?.hasLogo} />
                               <div className="min-w-0 flex-1 pr-8">
                                 <p className="font-medium truncate">{project.name}</p>
                                 <p className="text-xs text-muted-foreground line-clamp-2">{project.description || "No description"}</p>

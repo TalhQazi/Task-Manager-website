@@ -445,6 +445,7 @@ export function EmployeeHeader({ onMenuClick }: EmployeeHeaderProps) {
       return typeof res?.unread === "number" ? res.unread : 0;
     },
     refetchInterval: 60000,
+    refetchIntervalInBackground: false,
     retry: 1,
   });
   const announcementUnread = announcementUnreadQuery.data ?? 0;
@@ -475,6 +476,8 @@ export function EmployeeHeader({ onMenuClick }: EmployeeHeaderProps) {
       return items.map((m: Notification) => ({ ...m, id: String(m.id || (m as any)._id || "") })).filter((m: Notification) => Boolean(m.id));
     },
     refetchInterval: 30000,
+    refetchIntervalInBackground: false,
+    staleTime: 15000,
   });
 
   // Real-time: immediately refresh unread count when a targeted notification or message arrives

@@ -101,7 +101,6 @@ import { downloadTaskAttachment, downloadViaUrl } from "@/Employee/lib/api";
 
 import { useTaskBlasterContext } from "@/contexts/TaskBlasterContext";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import jsPDF from "jspdf";
 import { Pagination } from "@/components/Pagination";
 import { DropboxIcon, formatBytes } from "@/components/admin/DropboxFilePicker";
 import { ProjectSocialMediaSection, ProjectSocialMediaBadges, type ProjectSocialMediaItem } from "@/components/tasks/ProjectSocialMediaSection";
@@ -230,6 +229,7 @@ type TaskApiAttachmentFields = {
 interface ProjectLogo {
   fileName?: string;
   url?: string;
+  hasLogo?: boolean;
   mimeType?: string;
   size?: number;
 }
@@ -393,7 +393,7 @@ function getAttachmentCounts(attachments?: Array<{ url?: string; mimeType?: stri
   return { images, files };
 }
 
-function ProjectLogoImg({ projectId, projectName, logoUrl }: { projectId: string; projectName: string; logoUrl?: string }) {
+function ProjectLogoImg({ projectId, projectName, logoUrl, hasLogo }: { projectId: string; projectName: string; logoUrl?: string; hasLogo?: boolean }) {
   const [src, setSrc] = useState<string | null | undefined>(undefined);
 
   const [error, setError] = useState(false);
@@ -402,6 +402,10 @@ function ProjectLogoImg({ projectId, projectName, logoUrl }: { projectId: string
     setError(false);
     if (logoUrl) {
       setSrc(toProxiedUrl(logoUrl) || logoUrl);
+      return;
+    }
+    if (hasLogo === false) {
+      setSrc(null);
       return;
     }
     let cancelled = false;
@@ -415,13 +419,15 @@ function ProjectLogoImg({ projectId, projectName, logoUrl }: { projectId: string
     return () => {
       cancelled = true;
     };
-  }, [projectId, logoUrl]);
+  }, [projectId, logoUrl, hasLogo]);
 
   if (src && !error) {
     return (
       <img
         src={src}
         alt={`${projectName} logo`}
+        loading="lazy"
+        decoding="async"
         className="w-10 h-10 rounded-md object-cover flex-shrink-0 border border-border"
         onError={() => setError(true)}
       />
@@ -1581,6 +1587,7 @@ export default function Tasks() {
 
   const handlePrintTask = async (task: Task) => {
     try {
+      const { default: jsPDF } = await import("jspdf");
       const doc = new jsPDF({ orientation: "p", unit: "pt", format: "a4" });
 
       const pageWidth = doc.internal.pageSize.getWidth();
@@ -2036,7 +2043,7 @@ export default function Tasks() {
                           </div>
                           <div className="flex items-center gap-2 mb-2 pr-8">
                             <span className="flex-shrink-0 text-xs font-bold text-muted-foreground w-5 text-right">{projectNumber}.</span>
-                            <ProjectLogoImg projectId={project.id} projectName={project.name} logoUrl={project.logo?.url} />
+                            <ProjectLogoImg projectId={project.id} projectName={project.name} logoUrl={project.logo?.url} hasLogo={project.logo?.hasLogo} />
                             <div className="min-w-0">
                               <p className="font-medium truncate">{project.name}</p>
                               <p className="text-xs text-muted-foreground truncate">{project.description || "No description"}</p>

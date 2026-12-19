@@ -24,7 +24,6 @@ import { Clock, MapPin, MoreHorizontal, Plus, Calendar, Users, ShieldAlert, File
 
 import { apiFetch, createResource, deleteResource, getApiBaseUrl, listResource, updateResource, toProxiedUrl } from "@/lib/admin/apiClient";
 import { getAuthState } from "@/lib/auth";
-import jsPDF from "jspdf";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Pagination } from "@/components/Pagination";
 
@@ -435,6 +434,7 @@ const TimeTracking = () => {
 
   const exportCompliancePdf = async () => {
     try {
+      const { default: jsPDF } = await import("jspdf");
       const doc = new jsPDF({ orientation: "p", unit: "pt", format: "a4" });
       const margin = 36;
       const pageWidth = doc.internal.pageSize.getWidth();
