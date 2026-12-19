@@ -70,7 +70,9 @@ export function Header({ onMenuClick }: HeaderProps) {
         }))
         .filter((m: any) => Boolean(m.id));
     },
-    refetchInterval: 5000,
+    refetchInterval: 30000,
+    refetchIntervalInBackground: false,
+    staleTime: 15000,
   });
 
   const notifications = (notificationsQuery.data || [])

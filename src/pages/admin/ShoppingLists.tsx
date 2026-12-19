@@ -102,7 +102,9 @@ export default function ShoppingLists() {
       const res = await apiFetch(`/api/shopping-lists?${params.toString()}`);
       return res.items as ShoppingList[];
     },
-    refetchInterval: 10000, // Refresh every 10s for "real-time" feel
+    refetchInterval: 30000,
+    refetchIntervalInBackground: false,
+    staleTime: 15000,
   });
 
   const { data: companies } = useQuery({
@@ -489,7 +491,8 @@ function ListDetailModal({ isOpen, onClose, list, allVendors, employees, isAdmin
       return res.item;
     },
     enabled: !!list.id,
-    refetchInterval: 5000,
+    refetchInterval: 15000,
+    refetchIntervalInBackground: false,
   });
 
   const toggleItemMutation = useMutation({

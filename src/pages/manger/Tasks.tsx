@@ -1044,7 +1044,7 @@ export default function Tasks() {
       };
     },
     placeholderData: (previousData) => previousData,
-    refetchInterval: 10000, // Auto-refresh every 10 seconds
+    staleTime: 30000,
   });
 
   // Fetch projects with server-side pagination
@@ -1072,7 +1072,7 @@ export default function Tasks() {
       };
     },
     placeholderData: (previousData) => previousData,
-    refetchInterval: 10000, // Auto-refresh every 10 seconds
+    staleTime: 30000,
   });
 
   // Reset pages when filters change

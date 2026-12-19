@@ -1047,6 +1047,7 @@ export default function Tasks() {
       };
     },
     placeholderData: (previousData) => previousData,
+    staleTime: 30000,
   });
 
   // Fetch projects with server-side pagination
@@ -1074,6 +1075,7 @@ export default function Tasks() {
       };
     },
     placeholderData: (previousData) => previousData,
+    staleTime: 30000,
   });
 
   useEffect(() => {

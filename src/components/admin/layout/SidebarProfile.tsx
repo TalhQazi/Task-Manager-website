@@ -61,7 +61,9 @@ export function SidebarProfile() {
       const items = Array.isArray(res) ? res : Array.isArray(res?.items) ? res.items : [];
       return items.map((m: any) => ({ ...m, id: String(m.id || m._id || "") })).filter((m: any) => Boolean(m.id));
     },
-    refetchInterval: 5000,
+    refetchInterval: 30000,
+    refetchIntervalInBackground: false,
+    staleTime: 15000,
   });
 
   // Messages

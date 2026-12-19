@@ -88,12 +88,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   const auth = getAuthState();
   const headers = new Headers(init?.headers);
 
-  // Cache busting for GET requests
-  let finalUrl = url;
-  if (init?.method === "GET" || !init?.method) {
-    const connector = finalUrl.includes("?") ? "&" : "?";
-    finalUrl = `${finalUrl}${connector}_cb=${Date.now()}`;
-  }
+  const finalUrl = url;
 
   const isFormData =
     typeof FormData !== "undefined" && 

@@ -285,7 +285,9 @@ export function Sidebar({ mode = "desktop", onNavigate }: SidebarProps) {
         return [];
       }
     },
-    refetchInterval: 15000,
+    refetchInterval: 30000,
+    refetchIntervalInBackground: false,
+    staleTime: 15000,
   });
 
   const unreadCount = useMemo(() => {

@@ -598,7 +598,9 @@ export function MainLayout({ children }: MainLayoutProps) {
         }))
         .filter((m: any) => Boolean(m.id));
     },
-    refetchInterval: 5000, // Refresh every 5 seconds for real-time notifications
+    refetchInterval: 30000, // Refresh every 30 seconds (paused in background)
+    refetchIntervalInBackground: false,
+    staleTime: 15000,
   });
 
   // Direct messages for message dropdown
