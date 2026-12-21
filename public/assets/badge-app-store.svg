@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="48" viewBox="0 0 160 48" role="img" aria-label="Download on the App Store">
+  <rect x="0.75" y="0.75" width="158.5" height="46.5" rx="7.25" fill="#000000" stroke="#A6A6A6" stroke-width="1.5"/>
+  <!-- Apple mark -->
+  <g transform="translate(15, 9.5) scale(1.05)" fill="#FFFFFF">
+    <path d="M18.92 14.37c-.03-2.97 2.42-4.4 2.53-4.47-1.38-2.02-3.53-2.29-4.29-2.32-1.82-.19-3.56 1.07-4.48 1.07-.93 0-2.36-1.05-3.88-1.02-1.99.03-3.83 1.16-4.85 2.94-2.07 3.59-.53 8.9 1.48 11.81.99 1.42 2.16 3.02 3.7 2.96 1.49-.06 2.05-.96 3.85-.96 1.8 0 2.31.96 3.88.93 1.6-.03 2.61-1.45 3.59-2.88 1.13-1.65 1.6-3.25 1.62-3.33-.04-.02-3.12-1.2-3.15-4.73zM15.96 5.66c.82-.99 1.37-2.37 1.22-3.75-1.18.05-2.61.79-3.46 1.78-.76.87-1.42 2.28-1.24 3.63 1.32.1 2.66-.67 3.48-1.66z"/>
+  </g>
+  <text x="48" y="18.5" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', Arial, sans-serif" font-size="9.5" font-weight="500" letter-spacing="0.2">Download on the</text>
+  <text x="47.5" y="36" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', Arial, sans-serif" font-size="19.5" font-weight="600" letter-spacing="-0.3">App Store</text>
+</svg>

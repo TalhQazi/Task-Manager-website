@@ -1,19 +1,108 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { motion, AnimatePresence, type Variants } from "framer-motion";
-import { Button } from "@/components/admin/ui/button";
-import { Input } from "@/components/admin/ui/input";
+import { motion, AnimatePresence, MotionConfig, type Variants } from "framer-motion";
 import { getAuthState, setAuthState, type UserRole } from "@/lib/auth";
 import { login, setupPassword, requestForgotPassword, resetPasswordWithCode } from "@/lib/apiClient";
 import { setEmployeeAuth } from "@/Employee/lib/auth";
-import { Eye, EyeOff, Lock, User, LogIn, KeyRound, AlertCircle, ArrowLeft, CheckCircle2, Mail, Clock, ShieldCheck, Activity, Layers } from "lucide-react";
-import logoImage from "../../../public/new_logo.jpeg";
+import {
+  Eye,
+  EyeOff,
+  Lock,
+  User,
+  LogIn,
+  KeyRound,
+  AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
+  Mail,
+  Clock,
+  ShieldCheck,
+  Wrench,
+  CalendarDays,
+  CheckSquare,
+  Users,
+  BarChart3,
+  Layers,
+  FileText,
+} from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 
-type Step = "login" | "setup-password" | "password-done" | "no-role" | "forgot-password" | "reset-password";
+type Step =
+  | "login"
+  | "setup-password"
+  | "password-done"
+  | "no-role"
+  | "forgot-password"
+  | "reset-password";
 
 const EMPLOYEE_ROLES = ["employee", "team-lead", "coder"];
 const ADMIN_ROLES = ["admin", "super-admin", "manager", "developer"];
+
+// Verified store listings; override via env when needed.
+const DEFAULT_APP_STORE_URL =
+  "https://apps.apple.com/us/app/task-manager-pro/id6804164089";
+const DEFAULT_GOOGLE_PLAY_URL =
+  "https://play.google.com/store/apps/details?id=app.rork.employee_mobile_app_50y6sgn";
+
+function resolveStoreUrl(raw: unknown): string | null {
+  const value = typeof raw === "string" ? raw.trim() : "";
+  if (!value) return null;
+  if (!/^https:\/\//i.test(value)) return null;
+  if (/coming[-_]?soon/i.test(value)) return null;
+  return value;
+}
+
+const APP_STORE_URL =
+  resolveStoreUrl(import.meta.env.VITE_APP_STORE_URL) || DEFAULT_APP_STORE_URL;
+const GOOGLE_PLAY_URL =
+  resolveStoreUrl(import.meta.env.VITE_GOOGLE_PLAY_URL) || DEFAULT_GOOGLE_PLAY_URL;
+
+const PLATFORM_FEATURES = [
+  { label: "Projects", icon: Wrench },
+  { label: "Schedule", icon: CalendarDays },
+  { label: "Tasks", icon: CheckSquare },
+  { label: "Employees", icon: Users },
+  { label: "Analytics", icon: BarChart3 },
+  { label: "Documents", icon: Layers },
+  { label: "Reports", icon: FileText },
+] as const;
+
+const easeOut = [0.22, 1, 0.36, 1] as const;
+
+const stepVariants: Variants = {
+  initial: { opacity: 0, y: 12 },
+  animate: { opacity: 1, y: 0, transition: { duration: 0.28, ease: easeOut } },
+  exit: { opacity: 0, y: -8, transition: { duration: 0.18, ease: easeOut } },
+};
+
+const alertVariants: Variants = {
+  hidden: { opacity: 0, y: -4, scale: 0.98 },
+  visible: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.2, ease: easeOut } },
+  exit: { opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.14 } },
+};
+
+function isNetworkError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  const msg = err.message.toLowerCase();
+  return (
+    err.name === "TypeError" ||
+    msg.includes("failed to fetch") ||
+    msg.includes("network") ||
+    msg.includes("timeout") ||
+    msg.includes("unable to connect") ||
+    msg.includes("load failed") ||
+    msg.includes("offline")
+  );
+}
+
+const inputBaseClass =
+  "box-border w-full min-h-[48px] h-12 rounded-[10px] border border-[#a8d8f1]/85 bg-[#17334a] text-[#f5f8fc] placeholder:text-[#9cb6cb] text-base leading-normal transition-colors duration-150 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[2px] focus-visible:outline-[#70e6ff] focus:border-[#70e6ff] hover:border-[#c8e7f8]";
+
+const primaryButtonClass =
+  "w-full min-h-[52px] h-[52px] rounded-[12px] text-white text-[18px] sm:text-[19px] font-bold tracking-[0.01em] bg-[linear-gradient(180deg,#ff2534_0%,#da001d_52%,#a8000d_100%)] border border-[#ff707a]/45 shadow-[0_6px_22px_rgba(226,0,25,0.42),inset_0_1px_0_rgba(255,255,255,0.28)] hover:brightness-110 active:brightness-95 transition-all duration-150 disabled:opacity-65 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#70e6ff] flex items-center justify-center gap-2.5 cursor-pointer";
+
+const focusRingClass =
+  "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#70e6ff] rounded";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -52,7 +141,6 @@ export default function Login() {
   useEffect(() => {
     const auth = getAuthState();
     if (auth.isAuthenticated && auth.role) {
-      // Honor meeting invite / deep-link redirects instead of always dumping to dashboard
       if (
         redirectTo &&
         redirectTo !== "/" &&
@@ -72,8 +160,13 @@ export default function Login() {
       navigate(to, { replace: true });
     }
   }, [navigate, redirectTo]);
+
   const onLogin = async () => {
-    if (!formData.username || !formData.password) return;
+    if (isLoading) return;
+    if (!formData.username.trim() || !formData.password) {
+      setError("Please enter both your username or email and password.");
+      return;
+    }
     setIsLoading(true);
     try {
       setError(null);
@@ -92,14 +185,12 @@ export default function Login() {
 
       const { role, username, name, token } = result;
 
-      // Unknown / no role — contact admin
       if (!role || (!EMPLOYEE_ROLES.includes(role) && !ADMIN_ROLES.includes(role))) {
         setStep("no-role");
         return;
       }
 
       if (EMPLOYEE_ROLES.includes(role)) {
-        // Employee-type users go to the employee portal
         setEmployeeAuth({
           token,
           username,
@@ -122,7 +213,6 @@ export default function Login() {
         return;
       }
 
-      // Admin / manager / developer
       setAuthState({
         isAuthenticated: true,
         role: role as UserRole,
@@ -131,20 +221,21 @@ export default function Login() {
         token,
       });
       const defaultLanding =
-        role === "developer" ? "/developer" :
-        role === "admin" || role === "super-admin" ? "/admin" :
-        "/manager";
+        role === "developer"
+          ? "/developer"
+          : role === "admin" || role === "super-admin"
+            ? "/admin"
+            : "/manager";
 
       let nextPath = defaultLanding;
       if (redirectTo && redirectTo !== "/" && redirectTo !== "/login") {
         if (redirectTo.startsWith("/join/meeting/") || redirectTo.includes("/meetings/room/")) {
           nextPath = redirectTo;
-        } else if (
-          (role === "admin" || role === "super-admin") && redirectTo.startsWith("/admin")
-        ) {
+        } else if ((role === "admin" || role === "super-admin") && redirectTo.startsWith("/admin")) {
           nextPath = redirectTo;
         } else if (
-          (role === "manager" || role === "team-lead") && redirectTo.startsWith("/manager")
+          (role === "manager" || role === "team-lead") &&
+          redirectTo.startsWith("/manager")
         ) {
           nextPath = redirectTo;
         } else if (role === "developer" && redirectTo.startsWith("/developer")) {
@@ -153,14 +244,23 @@ export default function Login() {
       }
 
       loadFromBackend().catch(() => {});
-      navigate(nextPath, { replace: true });    } catch (e) {
-      setError(e instanceof Error ? e.message : "Login failed");
+      navigate(nextPath, { replace: true });
+    } catch (e) {
+      if (isNetworkError(e)) {
+        setError("Connection problem. Please check your internet and try again.");
+      } else {
+        // Keep username, clear password on rejected credentials
+        setFormData((prev) => ({ ...prev, password: "" }));
+        const message = e instanceof Error && e.message.trim() ? e.message.trim() : "";
+        setError(message || "Sign-in failed. Check your credentials and try again.");
+      }
     } finally {
       setIsLoading(false);
     }
   };
 
   const onSetupPassword = async () => {
+    if (isLoading) return;
     if (!newPassword || newPassword.length < 6) {
       setError("Password must be at least 6 characters");
       return;
@@ -178,13 +278,20 @@ export default function Login() {
       setNewPassword("");
       setConfirmPassword("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to set password");
+      setError(
+        isNetworkError(e)
+          ? "Connection problem. Please check your internet and try again."
+          : e instanceof Error
+            ? e.message
+            : "Failed to set password"
+      );
     } finally {
       setIsLoading(false);
     }
   };
 
   const onRequestForgotPassword = async () => {
+    if (isLoading) return;
     if (!forgotEmail || !forgotEmail.includes("@")) {
       setError("Please enter a valid email address");
       return;
@@ -193,17 +300,25 @@ export default function Login() {
     setError(null);
     setInfoMessage(null);
     try {
-      const res = await requestForgotPassword(forgotEmail);
-      setInfoMessage(res.message || "Reset code sent! Check your inbox.");
+      await requestForgotPassword(forgotEmail);
+      // Neutral confirmation wording so account existence is not disclosed
+      setInfoMessage("If an account matches that email, a 6-digit reset code has been sent.");
       setStep("reset-password");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to request password reset code");
+      setError(
+        isNetworkError(e)
+          ? "Connection problem. Please check your internet and try again."
+          : e instanceof Error
+            ? e.message
+            : "Failed to request password reset code"
+      );
     } finally {
       setIsLoading(false);
     }
   };
 
   const onResetPassword = async () => {
+    if (isLoading) return;
     if (!forgotEmail || !resetCode || !resetNewPassword) {
       setError("Please fill in all fields");
       return;
@@ -227,264 +342,138 @@ export default function Login() {
       setResetNewPassword("");
       setResetConfirmPassword("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to reset password. Code may be invalid or expired.");
+      setError(
+        isNetworkError(e)
+          ? "Connection problem. Please check your internet and try again."
+          : e instanceof Error
+            ? e.message
+            : "Failed to reset password. Code may be invalid or expired."
+      );
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
-      if (step === "login") onLogin();
-      else if (step === "setup-password") onSetupPassword();
-      else if (step === "forgot-password") onRequestForgotPassword();
-      else if (step === "reset-password") onResetPassword();
-    }
+  const handleFormSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (step === "login") onLogin();
+    else if (step === "setup-password") onSetupPassword();
+    else if (step === "forgot-password") onRequestForgotPassword();
+    else if (step === "reset-password") onResetPassword();
   };
 
-  // Smooth executive motion curves
-  const easeOut = [0.22, 1, 0.36, 1] as const;
-
-  const panelVariants: Variants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: { staggerChildren: 0.08, delayChildren: 0.12 },
-    },
-  };
-
-  const brandItemVariants: Variants = {
-    hidden: { opacity: 0, y: 16 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.55, ease: easeOut },
-    },
-  };
-
-  const stepVariants: Variants = {
-    initial: { opacity: 0, y: 14 },
-    animate: { opacity: 1, y: 0, transition: { duration: 0.32, ease: easeOut } },
-    exit: { opacity: 0, y: -10, transition: { duration: 0.2, ease: easeOut } },
-  };
-
-  const errorVariants: Variants = {
-    hidden: { opacity: 0, y: -4, scale: 0.98 },
-    visible: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.22, ease: easeOut } },
-    exit: { opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.15 } },
-  };
-
-  const highlights = [
-    {
-      icon: Layers,
-      title: "Projects & Tasks",
-      desc: "Track deliverables, priorities, deadlines, and team assignments in real time.",
-    },
-    {
-      icon: Activity,
-      title: "Live Operations",
-      desc: "Monitor attendance, locations, vehicles, compliance, and active websites.",
-    },
-  ];
+  const errorAlertId = "login-form-error";
 
   return (
-    <div className="min-h-screen w-full bg-[#f8fafc] grid grid-cols-1 lg:grid-cols-12">
-      {/* ── LEFT EXECUTIVE BRAND PANEL (Desktop) ── */}
-      <div className="hidden lg:flex lg:col-span-6 xl:col-span-7 relative overflow-hidden bg-[#0a1d3a] text-white flex-col justify-between p-12 xl:p-16">
-        {/* Layered Navy Architectural Depth */}
+    <MotionConfig reducedMotion="user">
+      <main
+        className="relative min-h-screen min-h-[100svh] w-full bg-[#03111d] text-[#f5f8fc] flex flex-col items-center justify-center overflow-x-clip px-4 sm:px-6 py-5 sm:py-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))]"
+        style={{ fontFamily: "'Inter', system-ui, -apple-system, sans-serif" }}
+      >
+        {/* ── DECORATIVE FULL-BLEED BACKGROUND (fetch only matching breakpoint asset) ── */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(30,86,160,0.45)_0%,_rgba(10,29,58,0.92)_58%,_rgba(6,16,33,1)_100%)]"
-        />
-
-        {/* Background Logo Watermark */}
-        <motion.div
-          aria-hidden="true"
-          initial={{ opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 0.18, scale: [1, 1.03, 1] }}
-          transition={{
-            opacity: { duration: 1.1, ease: easeOut },
-            scale: { duration: 18, repeat: Infinity, ease: "easeInOut" },
-          }}
-          className="pointer-events-none absolute inset-0 flex items-center justify-center p-10 mix-blend-screen"
-          style={{
-            maskImage: "radial-gradient(ellipse at center, black 42%, transparent 86%)",
-            WebkitMaskImage: "radial-gradient(ellipse at center, black 42%, transparent 86%)",
-          }}
+          className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#03111d]"
         >
-          <img
-            src={logoImage}
-            alt=""
-            className="w-[88%] max-w-[680px] object-contain invert hue-rotate-180 select-none"
-            onError={(e) => { e.currentTarget.style.display = "none"; }}
-          />
-        </motion.div>
-
-        {/* Crisp Architectural Blueprint Grid */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 opacity-[0.11]"
-          style={{
-            backgroundImage:
-              "linear-gradient(to right, rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.5) 1px, transparent 1px)",
-            backgroundSize: "56px 56px",
-            maskImage: "radial-gradient(circle at 35% 40%, black 20%, transparent 78%)",
-            WebkitMaskImage: "radial-gradient(circle at 35% 40%, black 20%, transparent 78%)",
-          }}
-        />
-
-        {/* Animated Scanning Hairline Beam (Horizontal) */}
-        <motion.div
-          aria-hidden="true"
-          initial={{ y: "-10vh", opacity: 0 }}
-          animate={{ y: ["0vh", "105vh"], opacity: [0, 0.55, 0.55, 0] }}
-          transition={{ duration: 11, repeat: Infinity, ease: "linear", repeatDelay: 2 }}
-          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-300/60 to-transparent"
-        />
-
-        {/* Animated Precision Geometric Rings */}
-        <motion.div
-          aria-hidden="true"
-          animate={{ rotate: 360 }}
-          transition={{ duration: 90, repeat: Infinity, ease: "linear" }}
-          className="pointer-events-none absolute -right-44 -bottom-44 h-[520px] w-[520px] rounded-full border border-white/[0.08]"
-        >
-          <div className="absolute top-12 left-1/2 -translate-x-1/2 h-2 w-2 rounded-full bg-sky-300/60" />
-        </motion.div>
-        <motion.div
-          aria-hidden="true"
-          animate={{ rotate: -360 }}
-          transition={{ duration: 130, repeat: Infinity, ease: "linear" }}
-          className="pointer-events-none absolute -right-28 -bottom-28 h-[360px] w-[360px] rounded-full border border-dashed border-sky-200/[0.1]"
-        />
-
-        {/* Top Brand Mark */}
-        <motion.div
-          variants={panelVariants}
-          initial="hidden"
-          animate="visible"
-          className="relative z-10 flex items-center gap-3.5"
-        >
-          <motion.div
-            variants={brandItemVariants}
-            className="h-11 w-11 rounded-xl bg-white p-1.5 shadow-lg shadow-black/25 flex items-center justify-center shrink-0"
-          >
+          <picture className="block h-full w-full">
+            <source media="(max-width: 599px)" srcSet="/assets/login-bg-mobile.webp" type="image/webp" />
             <img
-              src={logoImage}
-              alt="SE7EN Logo"
-              className="h-full w-full object-contain"
-              onError={(e) => { e.currentTarget.style.display = "none"; }}
+              src="/assets/login-bg-desktop.webp"
+              alt=""
+              loading="eager"
+              decoding="async"
+              fetchPriority="high"
+              className="h-full w-full object-cover object-center select-none"
+              onError={(e) => {
+                e.currentTarget.style.display = "none";
+              }}
             />
-          </motion.div>
-          <motion.div variants={brandItemVariants} className="leading-tight">
-            <div className="text-base font-bold tracking-wide text-white">SE7EN</div>
-            <div className="text-xs text-sky-200/75 font-medium">Task Manager</div>
-          </motion.div>
-        </motion.div>
-
-        {/* Center Editorial Headline & Feature Stack */}
-        <motion.div
-          variants={panelVariants}
-          initial="hidden"
-          animate="visible"
-          className="relative z-10 max-w-lg space-y-8 my-auto py-8"
-        >
-          <div className="space-y-4">
-            <motion.h1
-              variants={brandItemVariants}
-              className="text-4xl xl:text-[2.85rem] font-semibold tracking-tight leading-[1.12] text-white"
-            >
-              One workspace for every Se7en company.
-            </motion.h1>
-            <motion.p
-              variants={brandItemVariants}
-              className="text-base text-slate-300/90 leading-relaxed max-w-md"
-            >
-              Coordinate tasks, field teams, operations, and reporting from a single fast, unified command center.
-            </motion.p>
-          </div>
-
-          <motion.div variants={brandItemVariants} className="divide-y divide-white/10 border-y border-white/10">
-            {highlights.map((item, idx) => {
-              const Icon = item.icon;
-              return (
-                <motion.div
-                  key={item.title}
-                  initial={{ opacity: 0, x: -12 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.45, delay: 0.35 + idx * 0.1, ease: easeOut }}
-                  className="flex items-start gap-4 py-4"
-                >
-                  <div className="mt-0.5 h-9 w-9 rounded-lg bg-white/[0.08] border border-white/10 flex items-center justify-center shrink-0">
-                    <Icon className="h-4 w-4 text-sky-300" />
-                  </div>
-                  <div className="space-y-0.5">
-                    <div className="text-sm font-semibold text-white">{item.title}</div>
-                    <div className="text-xs leading-relaxed text-slate-300/80">{item.desc}</div>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </motion.div>
-        </motion.div>
-
-        {/* Bottom Subtle Status / Attribution */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.6, delay: 0.7 }}
-          className="relative z-10 flex items-center justify-between text-xs text-slate-300/75"
-        >
-          <span>SE7EN Operations Platform</span>
-          <span className="inline-flex items-center gap-2 text-sky-100/85">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            Secure sign-in
-          </span>
-        </motion.div>
-      </div>
-
-      {/* ── RIGHT FORM PANEL ── */}
-      <div className="lg:col-span-6 xl:col-span-5 flex flex-col min-h-screen bg-[#f8fafc]">
-        {/* Mobile Compact Brand Header */}
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, ease: easeOut }}
-          className="lg:hidden relative overflow-hidden bg-[#0a1d3a] text-white px-6 py-6 flex items-center gap-3.5"
-        >
+          </picture>
+          {/* Controlled center scrim keeping text & card ultra-legible while preserving artwork energy */}
           <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(30,86,160,0.45)_0%,_rgba(10,29,58,1)_75%)]"
+            className="absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(ellipse 68% 72% at 50% 48%, rgba(3, 17, 29, 0.42) 0%, rgba(3, 17, 29, 0.24) 60%, rgba(3, 17, 29, 0.56) 100%)",
+            }}
           />
-          <img
-            src={logoImage}
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-4 top-1/2 -translate-y-1/2 h-28 w-auto object-contain opacity-[0.18] invert hue-rotate-180 mix-blend-screen select-none"
-            onError={(e) => { e.currentTarget.style.display = "none"; }}
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(180deg, rgba(3, 17, 29, 0.22) 0%, rgba(3, 17, 29, 0.36) 52%, rgba(3, 17, 29, 0.62) 100%)",
+            }}
           />
-          <div className="relative z-10 h-10 w-10 rounded-xl bg-white p-1.5 shadow-md flex items-center justify-center shrink-0">
-            <img
-              src={logoImage}
-              alt="SE7EN Logo"
-              className="h-full w-full object-contain"
-              onError={(e) => { e.currentTarget.style.display = "none"; }}
-            />
-          </div>
-          <div className="relative z-10 leading-tight">
-            <div className="text-base font-bold tracking-wide">SE7EN Task Manager</div>
-            <div className="text-xs text-sky-200/80">One workspace for every Se7en company</div>
-          </div>
-        </motion.div>
+        </div>
 
-        {/* Centered Auth Form */}
-        <div className="flex-1 flex items-center justify-center px-5 py-8 sm:px-10">
-          <div className="w-full max-w-[400px]">
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: easeOut }}
-              className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_12px_40px_-16px_rgba(15,23,42,0.12)] p-6 sm:p-8"
+        {/* ── SEMANTIC CONTENT LAYER ── */}
+        <div className="relative z-10 w-full max-w-[900px] flex flex-col items-center text-center my-auto">
+          {/* 1. Brand Logo Lockup */}
+          <motion.header
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: easeOut }}
+            className="w-full flex flex-col items-center"
+          >
+            <picture className="block w-full max-w-[420px] sm:max-w-[540px] lg:max-w-[600px]">
+              <source srcSet="/assets/se7en-task-logo.webp" type="image/webp" />
+              <img
+                src="/assets/se7en-task-logo.png"
+                alt="SE7EN Task Manager"
+                width={1130}
+                height={546}
+                loading="eager"
+                decoding="async"
+                className="w-full h-auto object-contain mx-auto drop-shadow-[0_10px_28px_rgba(0,0,0,0.65)] select-none"
+              />
+            </picture>
+
+            <p className="mt-1 sm:mt-1.5 text-[11px] sm:text-[13px] lg:text-[15px] font-semibold tracking-[0.16em] sm:tracking-[0.2em] text-[#f5f8fc] uppercase drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
+              One Workspace For Every Se
+              <span className="text-[#ff2534] font-bold">7</span>
+              en Company
+              <sup className="text-[0.62em] ml-0.5 font-normal align-super">®</sup>
+            </p>
+          </motion.header>
+
+          {/* 2. Seven Informational Feature Tiles */}
+          <motion.ul
+            aria-label="Platform capabilities"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.08, ease: easeOut }}
+            className="w-full max-w-[760px] mt-4 sm:mt-5 mb-5 sm:mb-6 flex flex-wrap justify-center gap-x-2 gap-y-2.5 sm:gap-x-3 lg:grid lg:grid-cols-7 lg:gap-3 list-none p-0"
+          >
+            {PLATFORM_FEATURES.map(({ label, icon: Icon }) => (
+              <li
+                key={label}
+                className="w-[calc(25%-6px)] sm:w-[calc(25%-9px)] lg:w-auto flex flex-col items-center gap-1.5 select-none"
+              >
+                <div className="h-[46px] w-[46px] sm:h-[54px] sm:w-[54px] lg:h-[58px] lg:w-[58px] rounded-[13px] sm:rounded-[14px] bg-[#061725]/82 border border-[#00c8ff]/70 shadow-[0_0_14px_rgba(0,200,255,0.28),inset_0_1px_0_rgba(168,216,241,0.22)] backdrop-blur-sm flex items-center justify-center">
+                  <Icon
+                    aria-hidden="true"
+                    className="h-5 w-5 sm:h-6 sm:w-6 text-[#f5f8fc] stroke-[1.85]"
+                  />
+                </div>
+                <span className="text-[10px] sm:text-xs font-medium text-[#e6f0f8] leading-tight drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]">
+                  {label}
+                </span>
+              </li>
+            ))}
+          </motion.ul>
+
+          {/* 3. Glowing Cyan Login Card */}
+          <motion.div
+            initial={{ opacity: 0, y: 14, scale: 0.99 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.45, delay: 0.14, ease: easeOut }}
+            className="w-full max-w-[480px] lg:max-w-[510px] mx-auto"
+          >
+            <form
+              onSubmit={handleFormSubmit}
+              noValidate
+              aria-labelledby="auth-card-title"
+              className="box-border w-full text-left rounded-[20px] sm:rounded-[24px] p-5 sm:p-7 lg:p-8 bg-[#061725]/[0.92] border-2 border-[#00c8ff] backdrop-blur-md shadow-[0_0_24px_rgba(0,200,255,0.45),0_20px_50px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(168,216,241,0.24)]"
             >
               <AnimatePresence mode="wait">
                 {/* ── STEP: LOGIN ── */}
@@ -495,75 +484,111 @@ export default function Login() {
                     initial="initial"
                     animate="animate"
                     exit="exit"
-                    className="space-y-6"
+                    className="space-y-4 sm:space-y-5"
                   >
-                    <div className="space-y-1.5">
-                      <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-                        Welcome back
-                      </h2>
-                      <p className="text-sm text-slate-500">
+                    <div className="text-center space-y-1">
+                      <h1
+                        id="auth-card-title"
+                        className="text-[26px] sm:text-[31px] font-bold tracking-tight text-[#f5f8fc] leading-tight"
+                      >
+                        Welcome Back
+                      </h1>
+                      <p className="text-sm sm:text-[15px] text-[#c5d5e4]">
                         Sign in to continue to your workspace.
                       </p>
                     </div>
 
                     <div className="space-y-4">
+                      {/* Username or Email */}
                       <div className="space-y-1.5">
-                        <label htmlFor="login-username" className="block text-sm font-medium text-slate-700">
-                          Username or Email
+                        <label
+                          htmlFor="login-username"
+                          className="flex items-center gap-2 text-sm font-semibold text-[#f5f8fc]"
+                        >
+                          <User aria-hidden="true" className="h-4 w-4 text-[#a8d8f1]" />
+                          <span>Username or Email</span>
                         </label>
-                        <div className="relative group">
-                          <User className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#133767] transition-colors" size={17} />
-                          <Input
+                        <div className="relative">
+                          <User
+                            aria-hidden="true"
+                            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-[#9cb6cb]"
+                          />
+                          <input
                             id="login-username"
+                            name="username"
+                            type="text"
+                            inputMode="email"
                             value={formData.username}
                             onChange={(e) => {
                               const v = e.target.value;
-                              setFormData({ ...formData, username: v.charAt(0).toLowerCase() + v.slice(1) });
+                              setFormData({
+                                ...formData,
+                                username: v.charAt(0).toLowerCase() + v.slice(1),
+                              });
                             }}
-                            onKeyDown={handleKeyDown}
                             placeholder="name@se7eninc.com"
                             autoComplete="username"
-                            className="h-11 text-sm pl-10 pr-4 bg-white border-slate-200 rounded-lg focus:border-[#133767] focus:ring-2 focus:ring-[#133767]/15 transition-all"
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            aria-invalid={error ? true : undefined}
+                            aria-describedby={error ? errorAlertId : undefined}
+                            className={`${inputBaseClass} pl-10 pr-4`}
                           />
                         </div>
                       </div>
 
+                      {/* Password */}
                       <div className="space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <label htmlFor="login-password" className="block text-sm font-medium text-slate-700">
-                            Password
+                        <div className="flex items-center justify-between gap-2">
+                          <label
+                            htmlFor="login-password"
+                            className="flex items-center gap-2 text-sm font-semibold text-[#f5f8fc]"
+                          >
+                            <Lock aria-hidden="true" className="h-4 w-4 text-[#a8d8f1]" />
+                            <span>Password</span>
                           </label>
                           <button
                             type="button"
                             onClick={() => {
                               setForgotEmail(formData.username.includes("@") ? formData.username : "");
                               setError(null);
+                              setInfoMessage(null);
                               setStep("forgot-password");
                             }}
-                            className="text-xs font-medium text-[#133767] hover:text-[#1a4585] hover:underline transition-colors"
+                            className={`text-xs sm:text-[13px] font-semibold text-[#70e6ff] hover:text-[#a8efff] hover:underline transition-colors cursor-pointer py-1 px-1 ${focusRingClass}`}
                           >
                             Forgot password?
                           </button>
                         </div>
-                        <div className="relative group">
-                          <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#133767] transition-colors" size={17} />
-                          <Input
+                        <div className="relative">
+                          <Lock
+                            aria-hidden="true"
+                            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-[#9cb6cb]"
+                          />
+                          <input
                             id="login-password"
+                            name="password"
+                            type={showPassword ? "text" : "password"}
                             value={formData.password}
                             onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                            onKeyDown={handleKeyDown}
-                            type={showPassword ? "text" : "password"}
                             placeholder="Enter your password"
                             autoComplete="current-password"
-                            className="h-11 text-sm pl-10 pr-11 bg-white border-slate-200 rounded-lg focus:border-[#133767] focus:ring-2 focus:ring-[#133767]/15 transition-all"
+                            aria-invalid={error ? true : undefined}
+                            aria-describedby={error ? errorAlertId : undefined}
+                            className={`${inputBaseClass} pl-10 pr-12`}
                           />
                           <button
                             type="button"
                             aria-label={showPassword ? "Hide password" : "Show password"}
-                            onClick={() => setShowPassword(!showPassword)}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#133767] transition-colors p-1.5 rounded-md hover:bg-slate-100"
+                            aria-pressed={showPassword}
+                            onClick={() => setShowPassword((prev) => !prev)}
+                            className={`absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center text-[#b7cfdf] hover:text-[#70e6ff] transition-colors cursor-pointer rounded-lg ${focusRingClass}`}
                           >
-                            {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                            {showPassword ? (
+                              <EyeOff aria-hidden="true" className="h-[19px] w-[19px]" />
+                            ) : (
+                              <Eye aria-hidden="true" className="h-[19px] w-[19px]" />
+                            )}
                           </button>
                         </div>
                       </div>
@@ -572,37 +597,42 @@ export default function Login() {
                     <AnimatePresence mode="wait">
                       {error && (
                         <motion.div
-                          variants={errorVariants}
+                          id={errorAlertId}
+                          role="alert"
+                          aria-live="assertive"
+                          variants={alertVariants}
                           initial="hidden"
                           animate="visible"
                           exit="exit"
-                          className="flex items-start gap-2.5 rounded-lg bg-red-50 p-3 border border-red-200/80"
+                          className="flex items-start gap-2.5 rounded-[10px] bg-[#3b0b12]/90 border border-[#ff5261]/70 px-3.5 py-3"
                         >
-                          <AlertCircle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
-                          <p className="text-xs leading-relaxed text-red-700 break-words">{error}</p>
+                          <AlertCircle
+                            aria-hidden="true"
+                            className="h-4 w-4 text-[#ff8792] shrink-0 mt-0.5"
+                          />
+                          <p className="text-[13px] leading-snug text-[#ffe4e7] break-words">
+                            {error}
+                          </p>
                         </motion.div>
                       )}
                     </AnimatePresence>
 
-                    <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.99 }} transition={{ duration: 0.15 }}>
-                      <Button
-                        className="w-full h-11 rounded-lg bg-[#133767] hover:bg-[#194682] text-white text-sm font-semibold shadow-sm shadow-[#133767]/25 transition-colors disabled:opacity-70"
-                        onClick={onLogin}
-                        disabled={isLoading}
-                      >
-                        {isLoading ? (
-                          <span className="flex items-center justify-center gap-2">
-                            <span className="h-4 w-4 border-2 border-white/80 border-t-transparent rounded-full animate-spin" />
-                            Signing in...
-                          </span>
-                        ) : (
-                          <span className="flex items-center justify-center gap-2">
-                            <LogIn size={17} />
-                            Sign in
-                          </span>
-                        )}
-                      </Button>
-                    </motion.div>
+                    <button type="submit" disabled={isLoading} className={primaryButtonClass}>
+                      {isLoading ? (
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="h-5 w-5 border-2 border-white/85 border-t-transparent rounded-full animate-spin"
+                          />
+                          <span>Signing In…</span>
+                        </>
+                      ) : (
+                        <>
+                          <LogIn aria-hidden="true" className="h-5 w-5" />
+                          <span>Sign In</span>
+                        </>
+                      )}
+                    </button>
                   </motion.div>
                 )}
 
@@ -614,45 +644,53 @@ export default function Login() {
                     initial="initial"
                     animate="animate"
                     exit="exit"
-                    className="space-y-5"
+                    className="space-y-4 sm:space-y-5"
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <div className="h-10 w-10 rounded-xl bg-[#133767]/10 flex items-center justify-center">
-                          <Mail className="h-5 w-5 text-[#133767]" />
+                        <div className="h-10 w-10 rounded-xl bg-[#00c8ff]/15 border border-[#00c8ff]/50 flex items-center justify-center">
+                          <Mail aria-hidden="true" className="h-5 w-5 text-[#70e6ff]" />
                         </div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="h-1.5 w-5 rounded-full bg-[#133767]" />
-                          <span className="h-1.5 w-2 rounded-full bg-slate-200" />
+                        <div className="flex items-center gap-1.5" aria-hidden="true">
+                          <span className="h-1.5 w-6 rounded-full bg-[#00c8ff]" />
+                          <span className="h-1.5 w-2 rounded-full bg-[#a8d8f1]/30" />
                         </div>
                       </div>
-                      <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
+                      <h1
+                        id="auth-card-title"
+                        className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#f5f8fc]"
+                      >
                         Reset your password
-                      </h2>
-                      <p className="text-sm text-slate-500">
+                      </h1>
+                      <p className="text-sm text-[#c5d5e4]">
                         Enter your account email and we will send a 6-digit reset code.
                       </p>
-                      <div className="inline-flex items-center gap-1.5 text-xs text-amber-800 bg-amber-50 border border-amber-200/80 rounded-md px-2.5 py-1 font-medium">
-                        <Clock size={13} className="text-amber-600" />
+                      <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#ffe3a3] bg-[#3b2908]/85 border border-[#eab308]/50 rounded-md px-2.5 py-1">
+                        <Clock aria-hidden="true" className="h-3.5 w-3.5 text-[#facc15]" />
                         <span>Code expires in 60 minutes</span>
                       </div>
                     </div>
 
                     <div className="space-y-1.5">
-                      <label htmlFor="forgot-email" className="block text-sm font-medium text-slate-700">
+                      <label htmlFor="forgot-email" className="block text-sm font-semibold text-[#f5f8fc]">
                         Account Email
                       </label>
-                      <div className="relative group">
-                        <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#133767] transition-colors" size={17} />
-                        <Input
+                      <div className="relative">
+                        <Mail
+                          aria-hidden="true"
+                          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-[#9cb6cb]"
+                        />
+                        <input
                           id="forgot-email"
+                          type="email"
+                          autoComplete="email"
                           value={forgotEmail}
                           onChange={(e) => setForgotEmail(e.target.value)}
-                          onKeyDown={handleKeyDown}
-                          type="email"
                           placeholder="name@se7eninc.com"
                           autoFocus
-                          className="h-11 text-sm pl-10 pr-4 bg-white border-slate-200 rounded-lg focus:border-[#133767] focus:ring-2 focus:ring-[#133767]/15 transition-all"
+                          aria-invalid={error ? true : undefined}
+                          aria-describedby={error ? errorAlertId : undefined}
+                          className={`${inputBaseClass} pl-10 pr-4`}
                         />
                       </div>
                     </div>
@@ -660,45 +698,48 @@ export default function Login() {
                     <AnimatePresence mode="wait">
                       {error && (
                         <motion.div
-                          variants={errorVariants}
+                          id={errorAlertId}
+                          role="alert"
+                          aria-live="assertive"
+                          variants={alertVariants}
                           initial="hidden"
                           animate="visible"
                           exit="exit"
-                          className="flex items-start gap-2.5 rounded-lg bg-red-50 p-3 border border-red-200/80"
+                          className="flex items-start gap-2.5 rounded-[10px] bg-[#3b0b12]/90 border border-[#ff5261]/70 px-3.5 py-3"
                         >
-                          <AlertCircle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
-                          <p className="text-xs leading-relaxed text-red-700 break-words">{error}</p>
+                          <AlertCircle aria-hidden="true" className="h-4 w-4 text-[#ff8792] shrink-0 mt-0.5" />
+                          <p className="text-[13px] leading-snug text-[#ffe4e7] break-words">{error}</p>
                         </motion.div>
                       )}
                     </AnimatePresence>
 
-                    <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.99 }} transition={{ duration: 0.15 }}>
-                      <Button
-                        className="w-full h-11 rounded-lg bg-[#133767] hover:bg-[#194682] text-white text-sm font-semibold shadow-sm shadow-[#133767]/25 disabled:opacity-70"
-                        onClick={onRequestForgotPassword}
-                        disabled={isLoading}
-                      >
-                        {isLoading ? (
-                          <span className="flex items-center justify-center gap-2">
-                            <span className="h-4 w-4 border-2 border-white/80 border-t-transparent rounded-full animate-spin" />
-                            Sending code...
-                          </span>
-                        ) : (
-                          <span className="flex items-center justify-center gap-2">
-                            <Mail size={16} />
-                            Send reset code
-                          </span>
-                        )}
-                      </Button>
-                    </motion.div>
+                    <button type="submit" disabled={isLoading} className={primaryButtonClass}>
+                      {isLoading ? (
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="h-5 w-5 border-2 border-white/85 border-t-transparent rounded-full animate-spin"
+                          />
+                          <span>Sending Code…</span>
+                        </>
+                      ) : (
+                        <>
+                          <Mail aria-hidden="true" className="h-5 w-5" />
+                          <span>Send Reset Code</span>
+                        </>
+                      )}
+                    </button>
 
                     <button
                       type="button"
-                      onClick={() => { setStep("login"); setError(null); }}
-                      className="w-full text-xs font-medium text-slate-500 hover:text-[#133767] transition-colors flex items-center justify-center gap-1.5 pt-1"
+                      onClick={() => {
+                        setStep("login");
+                        setError(null);
+                      }}
+                      className={`w-full min-h-[44px] text-sm font-medium text-[#c5d5e4] hover:text-[#70e6ff] transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${focusRingClass}`}
                     >
-                      <ArrowLeft size={14} />
-                      Back to sign in
+                      <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+                      <span>Back to sign in</span>
                     </button>
                   </motion.div>
                 )}
@@ -715,90 +756,114 @@ export default function Login() {
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <div className="h-10 w-10 rounded-xl bg-[#133767]/10 flex items-center justify-center">
-                          <KeyRound className="h-5 w-5 text-[#133767]" />
+                        <div className="h-10 w-10 rounded-xl bg-[#00c8ff]/15 border border-[#00c8ff]/50 flex items-center justify-center">
+                          <KeyRound aria-hidden="true" className="h-5 w-5 text-[#70e6ff]" />
                         </div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="h-1.5 w-2 rounded-full bg-[#133767]/35" />
-                          <span className="h-1.5 w-5 rounded-full bg-[#133767]" />
+                        <div className="flex items-center gap-1.5" aria-hidden="true">
+                          <span className="h-1.5 w-2 rounded-full bg-[#a8d8f1]/30" />
+                          <span className="h-1.5 w-6 rounded-full bg-[#00c8ff]" />
                         </div>
                       </div>
-                      <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
+                      <h1
+                        id="auth-card-title"
+                        className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#f5f8fc]"
+                      >
                         Enter reset code
-                      </h2>
-                      <p className="text-sm text-slate-500 break-words">
-                        Sent to <span className="font-medium text-slate-700">{forgotEmail}</span>. Valid for 60 minutes.
+                      </h1>
+                      <p className="text-sm text-[#c5d5e4] break-words">
+                        If an account exists for{" "}
+                        <span className="font-semibold text-[#f5f8fc]">{forgotEmail}</span>, enter the
+                        6-digit code below.
                       </p>
                     </div>
 
                     {infoMessage && (
-                      <div className="rounded-lg bg-emerald-50 p-3 border border-emerald-200/80 text-xs text-emerald-800 font-medium">
+                      <div
+                        role="status"
+                        className="rounded-[10px] bg-[#083327]/90 border border-[#34d399]/60 px-3.5 py-2.5 text-[13px] text-[#d1fae5]"
+                      >
                         {infoMessage}
                       </div>
                     )}
 
                     <div className="space-y-3.5">
                       <div className="space-y-1.5">
-                        <label htmlFor="reset-code" className="block text-sm font-medium text-slate-700">
+                        <label htmlFor="reset-code" className="block text-sm font-semibold text-[#f5f8fc]">
                           6-Digit Code
                         </label>
-                        <Input
+                        <input
                           id="reset-code"
                           value={resetCode}
                           onChange={(e) => setResetCode(e.target.value)}
-                          onKeyDown={handleKeyDown}
                           placeholder="123456"
                           maxLength={6}
-                          className="h-11 text-center tracking-[0.35em] text-base font-mono bg-white border-slate-200 rounded-lg focus:border-[#133767] focus:ring-2 focus:ring-[#133767]/15"
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          className={`${inputBaseClass} text-center tracking-[0.35em] font-mono px-4`}
                         />
                       </div>
 
                       <div className="space-y-1.5">
-                        <label htmlFor="reset-new-password" className="block text-sm font-medium text-slate-700">
+                        <label htmlFor="reset-new-password" className="block text-sm font-semibold text-[#f5f8fc]">
                           New Password
                         </label>
-                        <div className="relative group">
-                          <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#133767]" size={17} />
-                          <Input
+                        <div className="relative">
+                          <Lock
+                            aria-hidden="true"
+                            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-[#9cb6cb]"
+                          />
+                          <input
                             id="reset-new-password"
+                            type={showResetNewPass ? "text" : "password"}
+                            autoComplete="new-password"
                             value={resetNewPassword}
                             onChange={(e) => setResetNewPassword(e.target.value)}
-                            onKeyDown={handleKeyDown}
-                            type={showResetNewPass ? "text" : "password"}
                             placeholder="Minimum 6 characters"
-                            className="h-11 text-sm pl-10 pr-11 bg-white border-slate-200 rounded-lg focus:border-[#133767] focus:ring-2 focus:ring-[#133767]/15"
+                            className={`${inputBaseClass} pl-10 pr-12`}
                           />
                           <button
                             type="button"
-                            onClick={() => setShowResetNewPass(!showResetNewPass)}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#133767] p-1.5 rounded-md hover:bg-slate-100"
+                            aria-label={showResetNewPass ? "Hide new password" : "Show new password"}
+                            aria-pressed={showResetNewPass}
+                            onClick={() => setShowResetNewPass((prev) => !prev)}
+                            className={`absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center text-[#b7cfdf] hover:text-[#70e6ff] cursor-pointer rounded-lg ${focusRingClass}`}
                           >
-                            {showResetNewPass ? <EyeOff size={17} /> : <Eye size={17} />}
+                            {showResetNewPass ? <EyeOff className="h-[19px] w-[19px]" /> : <Eye className="h-[19px] w-[19px]" />}
                           </button>
                         </div>
                       </div>
 
                       <div className="space-y-1.5">
-                        <label htmlFor="reset-confirm-password" className="block text-sm font-medium text-slate-700">
+                        <label
+                          htmlFor="reset-confirm-password"
+                          className="block text-sm font-semibold text-[#f5f8fc]"
+                        >
                           Confirm New Password
                         </label>
-                        <div className="relative group">
-                          <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#133767]" size={17} />
-                          <Input
+                        <div className="relative">
+                          <Lock
+                            aria-hidden="true"
+                            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-[#9cb6cb]"
+                          />
+                          <input
                             id="reset-confirm-password"
+                            type={showResetConfirmPass ? "text" : "password"}
+                            autoComplete="new-password"
                             value={resetConfirmPassword}
                             onChange={(e) => setResetConfirmPassword(e.target.value)}
-                            onKeyDown={handleKeyDown}
-                            type={showResetConfirmPass ? "text" : "password"}
                             placeholder="Re-enter new password"
-                            className="h-11 text-sm pl-10 pr-11 bg-white border-slate-200 rounded-lg focus:border-[#133767] focus:ring-2 focus:ring-[#133767]/15"
+                            className={`${inputBaseClass} pl-10 pr-12`}
                           />
                           <button
                             type="button"
-                            onClick={() => setShowResetConfirmPass(!showResetConfirmPass)}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#133767] p-1.5 rounded-md hover:bg-slate-100"
+                            aria-label={
+                              showResetConfirmPass ? "Hide confirm password" : "Show confirm password"
+                            }
+                            aria-pressed={showResetConfirmPass}
+                            onClick={() => setShowResetConfirmPass((prev) => !prev)}
+                            className={`absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center text-[#b7cfdf] hover:text-[#70e6ff] cursor-pointer rounded-lg ${focusRingClass}`}
                           >
-                            {showResetConfirmPass ? <EyeOff size={17} /> : <Eye size={17} />}
+                            {showResetConfirmPass ? <EyeOff className="h-[19px] w-[19px]" /> : <Eye className="h-[19px] w-[19px]" />}
                           </button>
                         </div>
                       </div>
@@ -807,45 +872,48 @@ export default function Login() {
                     <AnimatePresence mode="wait">
                       {error && (
                         <motion.div
-                          variants={errorVariants}
+                          id={errorAlertId}
+                          role="alert"
+                          aria-live="assertive"
+                          variants={alertVariants}
                           initial="hidden"
                           animate="visible"
                           exit="exit"
-                          className="flex items-start gap-2.5 rounded-lg bg-red-50 p-3 border border-red-200/80"
+                          className="flex items-start gap-2.5 rounded-[10px] bg-[#3b0b12]/90 border border-[#ff5261]/70 px-3.5 py-3"
                         >
-                          <AlertCircle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
-                          <p className="text-xs leading-relaxed text-red-700 break-words">{error}</p>
+                          <AlertCircle aria-hidden="true" className="h-4 w-4 text-[#ff8792] shrink-0 mt-0.5" />
+                          <p className="text-[13px] leading-snug text-[#ffe4e7] break-words">{error}</p>
                         </motion.div>
                       )}
                     </AnimatePresence>
 
-                    <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.99 }} transition={{ duration: 0.15 }}>
-                      <Button
-                        className="w-full h-11 rounded-lg bg-[#133767] hover:bg-[#194682] text-white text-sm font-semibold shadow-sm shadow-[#133767]/25 disabled:opacity-70"
-                        onClick={onResetPassword}
-                        disabled={isLoading}
-                      >
-                        {isLoading ? (
-                          <span className="flex items-center justify-center gap-2">
-                            <span className="h-4 w-4 border-2 border-white/80 border-t-transparent rounded-full animate-spin" />
-                            Resetting...
-                          </span>
-                        ) : (
-                          <span className="flex items-center justify-center gap-2">
-                            <ShieldCheck size={16} />
-                            Reset password
-                          </span>
-                        )}
-                      </Button>
-                    </motion.div>
+                    <button type="submit" disabled={isLoading} className={primaryButtonClass}>
+                      {isLoading ? (
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="h-5 w-5 border-2 border-white/85 border-t-transparent rounded-full animate-spin"
+                          />
+                          <span>Resetting…</span>
+                        </>
+                      ) : (
+                        <>
+                          <ShieldCheck aria-hidden="true" className="h-5 w-5" />
+                          <span>Reset Password</span>
+                        </>
+                      )}
+                    </button>
 
                     <button
                       type="button"
-                      onClick={() => { setStep("forgot-password"); setError(null); }}
-                      className="w-full text-xs font-medium text-slate-500 hover:text-[#133767] transition-colors flex items-center justify-center gap-1.5 pt-1"
+                      onClick={() => {
+                        setStep("forgot-password");
+                        setError(null);
+                      }}
+                      className={`w-full min-h-[44px] text-sm font-medium text-[#c5d5e4] hover:text-[#70e6ff] transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${focusRingClass}`}
                     >
-                      <ArrowLeft size={14} />
-                      Resend code or change email
+                      <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+                      <span>Resend code or change email</span>
                     </button>
                   </motion.div>
                 )}
@@ -858,68 +926,86 @@ export default function Login() {
                     initial="initial"
                     animate="animate"
                     exit="exit"
-                    className="space-y-5"
+                    className="space-y-4 sm:space-y-5"
                   >
                     <div className="space-y-2">
-                      <div className="h-10 w-10 rounded-xl bg-[#133767]/10 flex items-center justify-center">
-                        <KeyRound className="h-5 w-5 text-[#133767]" />
+                      <div className="h-10 w-10 rounded-xl bg-[#00c8ff]/15 border border-[#00c8ff]/50 flex items-center justify-center">
+                        <KeyRound aria-hidden="true" className="h-5 w-5 text-[#70e6ff]" />
                       </div>
-                      <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
+                      <h1
+                        id="auth-card-title"
+                        className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#f5f8fc]"
+                      >
                         Set your password
-                      </h2>
-                      <p className="text-sm text-slate-500">
+                      </h1>
+                      <p className="text-sm text-[#c5d5e4]">
                         Welcome! Create a password for your account. This is a one-time setup.
                       </p>
                     </div>
 
                     <div className="space-y-3.5">
                       <div className="space-y-1.5">
-                        <label htmlFor="setup-new-password" className="block text-sm font-medium text-slate-700">
+                        <label htmlFor="setup-new-password" className="block text-sm font-semibold text-[#f5f8fc]">
                           New Password
                         </label>
-                        <div className="relative group">
-                          <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#133767]" size={17} />
-                          <Input
+                        <div className="relative">
+                          <Lock
+                            aria-hidden="true"
+                            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-[#9cb6cb]"
+                          />
+                          <input
                             id="setup-new-password"
+                            type={showNewPassword ? "text" : "password"}
+                            autoComplete="new-password"
                             value={newPassword}
                             onChange={(e) => setNewPassword(e.target.value)}
-                            onKeyDown={handleKeyDown}
-                            type={showNewPassword ? "text" : "password"}
                             placeholder="Minimum 6 characters"
                             autoFocus
-                            className="h-11 text-sm pl-10 pr-11 bg-white border-slate-200 rounded-lg focus:border-[#133767] focus:ring-2 focus:ring-[#133767]/15"
+                            className={`${inputBaseClass} pl-10 pr-12`}
                           />
                           <button
                             type="button"
-                            onClick={() => setShowNewPassword(!showNewPassword)}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#133767] p-1.5 rounded-md hover:bg-slate-100"
+                            aria-label={showNewPassword ? "Hide new password" : "Show new password"}
+                            aria-pressed={showNewPassword}
+                            onClick={() => setShowNewPassword((prev) => !prev)}
+                            className={`absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center text-[#b7cfdf] hover:text-[#70e6ff] cursor-pointer rounded-lg ${focusRingClass}`}
                           >
-                            {showNewPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                            {showNewPassword ? <EyeOff className="h-[19px] w-[19px]" /> : <Eye className="h-[19px] w-[19px]" />}
                           </button>
                         </div>
                       </div>
 
                       <div className="space-y-1.5">
-                        <label htmlFor="setup-confirm-password" className="block text-sm font-medium text-slate-700">
+                        <label
+                          htmlFor="setup-confirm-password"
+                          className="block text-sm font-semibold text-[#f5f8fc]"
+                        >
                           Confirm Password
                         </label>
-                        <div className="relative group">
-                          <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#133767]" size={17} />
-                          <Input
+                        <div className="relative">
+                          <Lock
+                            aria-hidden="true"
+                            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-[#9cb6cb]"
+                          />
+                          <input
                             id="setup-confirm-password"
+                            type={showConfirmPassword ? "text" : "password"}
+                            autoComplete="new-password"
                             value={confirmPassword}
                             onChange={(e) => setConfirmPassword(e.target.value)}
-                            onKeyDown={handleKeyDown}
-                            type={showConfirmPassword ? "text" : "password"}
                             placeholder="Re-enter your password"
-                            className="h-11 text-sm pl-10 pr-11 bg-white border-slate-200 rounded-lg focus:border-[#133767] focus:ring-2 focus:ring-[#133767]/15"
+                            className={`${inputBaseClass} pl-10 pr-12`}
                           />
                           <button
                             type="button"
-                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#133767] p-1.5 rounded-md hover:bg-slate-100"
+                            aria-label={
+                              showConfirmPassword ? "Hide confirm password" : "Show confirm password"
+                            }
+                            aria-pressed={showConfirmPassword}
+                            onClick={() => setShowConfirmPassword((prev) => !prev)}
+                            className={`absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center text-[#b7cfdf] hover:text-[#70e6ff] cursor-pointer rounded-lg ${focusRingClass}`}
                           >
-                            {showConfirmPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                            {showConfirmPassword ? <EyeOff className="h-[19px] w-[19px]" /> : <Eye className="h-[19px] w-[19px]" />}
                           </button>
                         </div>
                       </div>
@@ -928,45 +1014,48 @@ export default function Login() {
                     <AnimatePresence mode="wait">
                       {error && (
                         <motion.div
-                          variants={errorVariants}
+                          id={errorAlertId}
+                          role="alert"
+                          aria-live="assertive"
+                          variants={alertVariants}
                           initial="hidden"
                           animate="visible"
                           exit="exit"
-                          className="flex items-start gap-2.5 rounded-lg bg-red-50 p-3 border border-red-200/80"
+                          className="flex items-start gap-2.5 rounded-[10px] bg-[#3b0b12]/90 border border-[#ff5261]/70 px-3.5 py-3"
                         >
-                          <AlertCircle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
-                          <p className="text-xs leading-relaxed text-red-700 break-words">{error}</p>
+                          <AlertCircle aria-hidden="true" className="h-4 w-4 text-[#ff8792] shrink-0 mt-0.5" />
+                          <p className="text-[13px] leading-snug text-[#ffe4e7] break-words">{error}</p>
                         </motion.div>
                       )}
                     </AnimatePresence>
 
-                    <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.99 }} transition={{ duration: 0.15 }}>
-                      <Button
-                        className="w-full h-11 rounded-lg bg-[#133767] hover:bg-[#194682] text-white text-sm font-semibold shadow-sm shadow-[#133767]/25 disabled:opacity-70"
-                        onClick={onSetupPassword}
-                        disabled={isLoading}
-                      >
-                        {isLoading ? (
-                          <span className="flex items-center justify-center gap-2">
-                            <span className="h-4 w-4 border-2 border-white/80 border-t-transparent rounded-full animate-spin" />
-                            Saving...
-                          </span>
-                        ) : (
-                          <span className="flex items-center justify-center gap-2">
-                            <KeyRound size={16} />
-                            Set password
-                          </span>
-                        )}
-                      </Button>
-                    </motion.div>
+                    <button type="submit" disabled={isLoading} className={primaryButtonClass}>
+                      {isLoading ? (
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="h-5 w-5 border-2 border-white/85 border-t-transparent rounded-full animate-spin"
+                          />
+                          <span>Saving…</span>
+                        </>
+                      ) : (
+                        <>
+                          <KeyRound aria-hidden="true" className="h-5 w-5" />
+                          <span>Set Password</span>
+                        </>
+                      )}
+                    </button>
 
                     <button
                       type="button"
-                      onClick={() => { setStep("login"); setError(null); }}
-                      className="w-full text-xs font-medium text-slate-500 hover:text-[#133767] transition-colors flex items-center justify-center gap-1.5 pt-1"
+                      onClick={() => {
+                        setStep("login");
+                        setError(null);
+                      }}
+                      className={`w-full min-h-[44px] text-sm font-medium text-[#c5d5e4] hover:text-[#70e6ff] transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${focusRingClass}`}
                     >
-                      <ArrowLeft size={14} />
-                      Back to sign in
+                      <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+                      <span>Back to sign in</span>
                     </button>
                   </motion.div>
                 )}
@@ -980,33 +1069,40 @@ export default function Login() {
                     animate="animate"
                     exit="exit"
                     className="space-y-5 text-center"
+                    role="status"
+                    aria-live="polite"
                   >
                     <div className="space-y-3">
                       <motion.div
-                        initial={{ scale: 0.6, opacity: 0 }}
+                        initial={{ scale: 0.7, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
-                        transition={{ type: "spring", stiffness: 260, damping: 18 }}
-                        className="mx-auto h-12 w-12 rounded-full bg-emerald-100 flex items-center justify-center"
+                        transition={{ type: "spring", stiffness: 260, damping: 20 }}
+                        className="mx-auto h-12 w-12 rounded-full bg-[#083327] border border-[#34d399]/60 flex items-center justify-center"
                       >
-                        <CheckCircle2 className="h-6 w-6 text-emerald-600" />
+                        <CheckCircle2 aria-hidden="true" className="h-6 w-6 text-[#34d399]" />
                       </motion.div>
-                      <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-                        Password updated
-                      </h2>
-                      <p className="text-sm text-slate-500">
+                      <h1
+                        id="auth-card-title"
+                        className="text-2xl font-bold tracking-tight text-[#f5f8fc]"
+                      >
+                        Password Updated
+                      </h1>
+                      <p className="text-sm text-[#c5d5e4]">
                         Your password has been saved. You can sign in now with your new credentials.
                       </p>
                     </div>
 
-                    <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.99 }} transition={{ duration: 0.15 }}>
-                      <Button
-                        className="w-full h-11 rounded-lg bg-[#133767] hover:bg-[#194682] text-white text-sm font-semibold"
-                        onClick={() => { setStep("login"); setError(null); }}
-                      >
-                        <LogIn size={16} className="mr-2" />
-                        Go to sign in
-                      </Button>
-                    </motion.div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStep("login");
+                        setError(null);
+                      }}
+                      className={primaryButtonClass}
+                    >
+                      <LogIn aria-hidden="true" className="h-5 w-5" />
+                      <span>Go to Sign In</span>
+                    </button>
                   </motion.div>
                 )}
 
@@ -1019,50 +1115,121 @@ export default function Login() {
                     animate="animate"
                     exit="exit"
                     className="space-y-5 text-center"
+                    role="alert"
                   >
                     <div className="space-y-3">
-                      <div className="mx-auto h-12 w-12 rounded-full bg-amber-100 flex items-center justify-center">
-                        <AlertCircle className="h-6 w-6 text-amber-600" />
+                      <div className="mx-auto h-12 w-12 rounded-full bg-[#3b2908] border border-[#eab308]/60 flex items-center justify-center">
+                        <AlertCircle aria-hidden="true" className="h-6 w-6 text-[#facc15]" />
                       </div>
-                      <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-                        Access not configured
-                      </h2>
-                      <p className="text-sm text-slate-500">
-                        Your account does not have a role assigned yet. Please contact your administrator to enable access.
+                      <h1
+                        id="auth-card-title"
+                        className="text-2xl font-bold tracking-tight text-[#f5f8fc]"
+                      >
+                        Access Not Configured
+                      </h1>
+                      <p className="text-sm text-[#c5d5e4]">
+                        Your account does not have a role assigned yet. Please contact your
+                        administrator to enable access.
                       </p>
                     </div>
 
-                    <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.99 }} transition={{ duration: 0.15 }}>
-                      <Button
-                        variant="outline"
-                        className="w-full h-11 rounded-lg border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-semibold"
-                        onClick={() => { setStep("login"); setError(null); }}
-                      >
-                        <ArrowLeft size={16} className="mr-2" />
-                        Back to sign in
-                      </Button>
-                    </motion.div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStep("login");
+                        setError(null);
+                      }}
+                      className={`w-full min-h-[48px] rounded-[12px] border border-[#a8d8f1]/80 bg-[#17334a] hover:bg-[#1e405c] text-[#f5f8fc] text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${focusRingClass}`}
+                    >
+                      <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+                      <span>Back to Sign In</span>
+                    </button>
                   </motion.div>
                 )}
               </AnimatePresence>
-            </motion.div>
-          </div>
-        </div>
+            </form>
+          </motion.div>
 
-        {/* Footer */}
-        <footer className="px-6 py-5 border-t border-slate-200/70 text-center text-xs text-slate-500">
-          Part of the{" "}
-          <a
-            href="https://se7eninc.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold text-[#133767] hover:underline"
+          {/* 4. App Download Section (Outside Login Card Border) */}
+          <motion.section
+            aria-label="Download the SE7EN Task Manager mobile app"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.22, ease: easeOut }}
+            className="w-full max-w-[520px] mt-5 sm:mt-6 flex flex-col items-center gap-3"
           >
-            Se7en
-          </a>{" "}
-          family of companies.
-        </footer>
-      </div>
-    </div>
+            <div className="w-full flex items-center gap-3 px-2">
+              <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-transparent to-[#c5d5e4]/55" />
+              <p className="text-[11px] sm:text-xs font-semibold tracking-[0.14em] uppercase text-[#e6f0f8] whitespace-nowrap drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]">
+                Get The Se<span className="text-[#ff2534] font-bold">7</span>en Task Manager App
+              </p>
+              <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-l from-transparent to-[#c5d5e4]/55" />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+              {/* App Store first */}
+              {APP_STORE_URL ? (
+                <a
+                  href={APP_STORE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Download SE7EN Task Manager on the Apple App Store"
+                  className={`block shrink-0 ${focusRingClass}`}
+                >
+                  <img
+                    src="/assets/badge-app-store.svg"
+                    alt="Download on the App Store"
+                    width={160}
+                    height={48}
+                    className="block h-[48px] w-auto"
+                  />
+                </a>
+              ) : (
+                <div
+                  aria-label="Apple App Store listing coming soon"
+                  className="h-[48px] min-w-[160px] px-4 rounded-[8px] border border-[#a8d8f1]/45 bg-[#061725]/80 text-[#c5d5e4] flex flex-col items-center justify-center leading-tight select-none"
+                >
+                  <span className="text-[10px] uppercase tracking-[0.1em] text-[#9cb6cb]">
+                    App Store
+                  </span>
+                  <span className="text-xs font-semibold text-[#f5f8fc]">Coming soon</span>
+                </div>
+              )}
+
+              {/* Google Play second */}
+              <a
+                href={GOOGLE_PLAY_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Get SE7EN Task Manager on Google Play"
+                className={`block shrink-0 ${focusRingClass}`}
+              >
+                <img
+                  src="/assets/badge-google-play.svg"
+                  alt="Get it on Google Play"
+                  width={166}
+                  height={48}
+                  className="block h-[48px] w-auto"
+                />
+              </a>
+            </div>
+          </motion.section>
+
+          {/* Subtle Compliance Footer */}
+          <footer className="mt-5 sm:mt-6 text-center text-xs text-[#c5d5e4]/90 drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]">
+            Part of the{" "}
+            <a
+              href="https://se7eninc.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`font-semibold text-[#70e6ff] hover:underline ${focusRingClass}`}
+            >
+              Se7en
+            </a>{" "}
+            family of companies.
+          </footer>
+        </div>
+      </main>
+    </MotionConfig>
   );
 }
