@@ -762,7 +762,7 @@ export function Header({ onMenuClick }: HeaderProps) {
 
   return (
     <header 
-      className="fixed top-0 left-0 right-0 z-50 shadow-floating h-40 sm:h-[220px] md:h-[300px]"
+      className="fixed top-0 left-0 right-0 z-50 shadow-floating h-36 sm:h-40 md:h-[168px] lg:h-[180px] 2xl:h-[240px]"
     >
       <div 
         key={`header-bg-${headerImageUrl || 'none'}-${headerSettings?.updatedAt || headerSettings?.height || '0'}`}
@@ -790,7 +790,7 @@ export function Header({ onMenuClick }: HeaderProps) {
         <div className="absolute inset-0 flex flex-col pointer-events-none">
           {/* Header Content Area */}
           <div 
-            className="flex-1 relative flex flex-col justify-end px-3 sm:px-6 lg:px-8 md:pl-56 pb-4 sm:pb-8 md:pb-16 animate-fade-in pointer-events-auto"
+            className="flex-1 relative flex flex-col justify-end px-3 sm:px-5 lg:px-6 2xl:px-8 lg:pl-60 pb-3 sm:pb-4 lg:pb-5 2xl:pb-8 animate-fade-in pointer-events-auto"
           >
             {/* Branding and Profile */}
             {/* Header Picture Edit Button (Camera Icon) */}
@@ -813,8 +813,8 @@ export function Header({ onMenuClick }: HeaderProps) {
 
 
             {/* Branding, Profile and Holiday Banner in a responsive Flex row */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 w-full">
-              <div className="flex flex-col gap-4">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-2.5 sm:gap-3 w-full">
+              <div className="flex flex-col gap-2 sm:gap-2.5">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <div className="flex items-center gap-3 p-2 rounded-xl bg-black/20 backdrop-blur-md border border-white/10 hover:bg-black/30 transition-all cursor-pointer group w-fit">
@@ -850,8 +850,8 @@ export function Header({ onMenuClick }: HeaderProps) {
                   </DropdownMenuContent>
                 </DropdownMenu>
 
-                <div className="flex flex-wrap items-center justify-start gap-2 sm:gap-4">
-                  <div className="md:hidden">
+                <div className="flex flex-wrap items-center justify-start gap-2 sm:gap-3">
+                  <div className="lg:hidden">
                     <button type="button" className="group inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/10 hover:bg-white/[0.14] transition-all" aria-label="Open navigation" onClick={() => onMenuClick?.()}><Menu className="h-5 w-5 text-white" /></button>
                   </div>
 
@@ -1027,7 +1027,7 @@ export function Header({ onMenuClick }: HeaderProps) {
 
               {/* Holiday/Seasonal Greeting Banner Card (Right Side) */}
               {activeHoliday && (
-                <div className="flex flex-col items-center md:items-end justify-center pointer-events-auto p-3 rounded-xl bg-black/30 backdrop-blur-md border border-white/10 max-w-sm text-center md:text-right md:mb-1 mr-2 shadow-xl animate-fade-in relative z-20">
+                <div className="hidden sm:flex flex-col items-center md:items-end justify-center pointer-events-auto p-2.5 lg:p-3 rounded-xl bg-black/30 backdrop-blur-md border border-white/10 max-w-sm text-center md:text-right md:mb-1 mr-2 shadow-xl animate-fade-in relative z-20">
                   <div className="text-xs sm:text-sm font-bold text-white drop-shadow-md flex items-center gap-1.5 justify-center md:justify-end">
                     <Sparkles className="h-4 w-4 text-[#FFD700]" />
                     <span>{activeHoliday.displayName}</span>

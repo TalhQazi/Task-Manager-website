@@ -12,7 +12,15 @@ import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { TaskBlaster } from "@/components/shared/TaskBlaster";
 
 // Context to share header height across components
-const HeaderHeightContext = createContext<number>(300);
+const HeaderHeightContext = createContext<number>(180);
+
+function computeHeaderHeight(width: number): number {
+  if (width < 640) return 144;
+  if (width < 768) return 160;
+  if (width < 1024) return 168;
+  if (width < 1536) return 180;
+  return 240;
+}
 
 export function useHeaderHeight() {
   return useContext(HeaderHeightContext);
@@ -31,23 +39,17 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [headerHeight, setHeaderHeight] = useState(() => {
-    if (typeof window === "undefined") return 300;
-    const w = window.innerWidth;
-    if (w < 640) return 160;
-    if (w < 768) return 220;
-    return 300;
+    if (typeof window === "undefined") return 180;
+    return computeHeaderHeight(window.innerWidth);
   });
   const [pageKey, setPageKey] = useState(0);
 
   const [headerKey, setHeaderKey] = useState(0);
 
-  // Keep layout padding in sync with responsive header heights (h-40 / 220 / 300)
+  // Keep layout padding in sync with responsive header heights (144 / 160 / 168 / 180 / 240)
   useEffect(() => {
     const updateHeaderHeight = () => {
-      const w = window.innerWidth;
-      if (w < 640) setHeaderHeight(160);
-      else if (w < 768) setHeaderHeight(220);
-      else setHeaderHeight(300);
+      setHeaderHeight(computeHeaderHeight(window.innerWidth));
     };
     updateHeaderHeight();
     window.addEventListener("resize", updateHeaderHeight);
@@ -138,12 +140,12 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         <Header key={headerKey} onMenuClick={() => setMobileSidebarOpen(true)} />
         
 
-        <div className="flex flex-1 items-start relative w-full overflow-y-auto overflow-x-hidden">
-          <div className="hidden md:block fixed left-0 z-40 w-56 border-r border-white/5 shadow-2xl transition-all duration-300" style={{ top: `${headerHeight}px`, height: `calc(100vh - ${headerHeight}px)` } as React.CSSProperties}>
+        <div className="flex flex-1 items-start relative w-full min-w-0">
+          <div className="hidden lg:block fixed left-0 z-40 w-56 border-r border-white/5 shadow-2xl transition-all duration-300" style={{ top: `${headerHeight}px`, height: `calc(100vh - ${headerHeight}px)` } as React.CSSProperties}>
             <Sidebar />
           </div>
 
-          <main className={cn("flex-1 px-3 sm:px-6 lg:px-8 py-4 sm:py-6 transition-all duration-300 min-w-0 w-full min-h-[calc(100vh-var(--header-height,300px))] flex flex-col overflow-x-hidden", "md:ml-56")}>
+          <main className={cn("flex-1 px-3 sm:px-5 lg:px-6 2xl:px-8 py-4 sm:py-5 lg:py-6 transition-all duration-300 min-w-0 w-full min-h-[calc(100vh-var(--header-height,180px))] flex flex-col overflow-x-hidden", "lg:ml-56")}>
             <div key={pageKey} className="w-full max-w-[1600px] mx-auto animate-page-enter flex-1 flex flex-col min-w-0 page-shell">
               {children}
             </div>

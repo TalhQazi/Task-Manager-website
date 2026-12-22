@@ -107,15 +107,15 @@ export function Header({ onMenuClick }: HeaderProps) {
       .toUpperCase() || "D";
 
   return (
-    <header className="fixed top-0 left-0 right-0 md:left-20 z-30 shadow-floating">
+    <header className="fixed top-0 left-0 right-0 lg:left-20 z-30 shadow-floating">
       <div className="w-full bg-gradient-to-r from-[#133767] via-[#133767] to-[#133767]">
-        <div className="hidden md:block fixed top-0 left-0 h-36 w-20 bg-gradient-to-r from-[#133767] via-[#133767] to-[#133767]" />
-        <div className="relative flex h-20 sm:h-24 md:h-36 items-center justify-between px-3 sm:px-6 lg:px-10 py-2 md:py-4 animate-fade-in">
+        <div className="hidden lg:block fixed top-0 left-0 h-32 w-20 bg-gradient-to-r from-[#133767] via-[#133767] to-[#133767]" />
+        <div className="relative flex h-20 sm:h-24 lg:h-32 items-center justify-between px-3 sm:px-6 lg:px-10 py-2 lg:py-3 animate-fade-in">
           <div className="flex items-center z-10">
             <img
               src="/seven logo.png"
               alt="SE7EN Inc. logo"
-              className="h-14 sm:h-16 md:h-36 w-auto max-w-[180px] sm:max-w-[200px] md:max-w-[300px] object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.4)]"
+              className="h-14 sm:h-16 lg:h-28 w-auto max-w-[180px] sm:max-w-[200px] lg:max-w-[260px] object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.4)]"
             />
           </div>
 
@@ -207,7 +207,7 @@ export function Header({ onMenuClick }: HeaderProps) {
 
             <button
               type="button"
-              className="inline-flex md:hidden h-9 w-9 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 transition-colors"
+              className="inline-flex lg:hidden h-9 w-9 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 transition-colors"
               aria-label="Open navigation"
               onClick={() => onMenuClick?.()}
             >

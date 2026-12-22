@@ -832,7 +832,7 @@ export function MainLayout({ children }: MainLayoutProps) {
       <div className="min-h-screen relative" style={{ background: isMetallic ? "transparent" : "var(--tb-dashboard-bg)" }}>
       {/* Top header with dynamic background from admin settings - FULL WIDTH */}
       <header 
-        className="fixed top-0 left-0 right-0 z-50 shadow-floating h-[180px] sm:h-[240px] md:h-[300px]"
+        className="fixed top-0 left-0 right-0 z-50 shadow-floating h-36 sm:h-40 md:h-[168px] lg:h-[180px] 2xl:h-[240px]"
         style={{ 
           left: '0',
         }}
@@ -915,8 +915,8 @@ export function MainLayout({ children }: MainLayoutProps) {
             {/* Header Content Area */}
             <div 
               className={cn(
-                "flex-1 relative flex flex-col justify-end px-3 sm:px-6 lg:px-8 pb-4 sm:pb-8 md:pb-12 lg:pb-16 animate-fade-in pointer-events-auto",
-                isSidebarCollapsed ? "md:pl-20" : "md:pl-56 lg:pl-64"
+                "flex-1 relative flex flex-col justify-end px-3 sm:px-5 lg:px-6 2xl:px-8 pb-3 sm:pb-4 lg:pb-5 2xl:pb-8 animate-fade-in pointer-events-auto",
+                isSidebarCollapsed ? "lg:pl-24" : "lg:pl-60 2xl:pl-[17rem]"
               )}
             >
               {/* Header Picture Edit Button (Camera Icon) */}
@@ -938,8 +938,8 @@ export function MainLayout({ children }: MainLayoutProps) {
               </div>
 
               {/* Branding, Profile and Holiday Banner in a responsive Flex row */}
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 w-full relative z-10">
-                <div className="flex flex-col gap-4">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-2.5 sm:gap-3 w-full relative z-10">
+                <div className="flex flex-col gap-2 sm:gap-2.5">
                   {isMetallic && (
                     <div className="flex flex-col select-none pointer-events-none mb-1">
                       <div className="flex items-center gap-2">
@@ -1023,8 +1023,8 @@ export function MainLayout({ children }: MainLayoutProps) {
                   </DropdownMenu>
 
                   {/* Quick Actions Bar (Bottom) */}
-                  <div className="flex flex-wrap items-center gap-2 sm:gap-4 relative z-10">
-                    <div className="md:hidden">
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-3 relative z-10">
+                    <div className="lg:hidden">
                       <button 
                         type="button" 
                         className={cn(
@@ -1208,7 +1208,7 @@ export function MainLayout({ children }: MainLayoutProps) {
 
                 {/* Holiday/Seasonal Greeting Banner Card (Right Side) */}
                 {activeHoliday && (
-                  <div className="flex flex-col items-center md:items-end justify-center pointer-events-auto p-3 rounded-xl bg-black/30 backdrop-blur-md border border-white/10 max-w-sm text-center md:text-right md:mb-1 mr-2 shadow-xl animate-fade-in relative z-20">
+                  <div className="hidden sm:flex flex-col items-center md:items-end justify-center pointer-events-auto p-2.5 lg:p-3 rounded-xl bg-black/30 backdrop-blur-md border border-white/10 max-w-sm text-center md:text-right md:mb-1 mr-2 shadow-xl animate-fade-in relative z-20">
                     <div className="text-xs sm:text-sm font-bold text-white drop-shadow-md flex items-center gap-1.5 justify-center md:justify-end">
                       <Sparkles className="h-4 w-4 text-[#FFD700]" />
                       <span>{activeHoliday.displayName}</span>
@@ -1450,18 +1450,18 @@ export function MainLayout({ children }: MainLayoutProps) {
       </Dialog>
 
       {/* Body: left icon rail + content */}
-      <div className="flex">
-        <div className="hidden md:block">
+      <div className="flex min-w-0">
+        <div className="hidden lg:block">
           <Sidebar isCollapsed={isSidebarCollapsed} onToggleCollapse={toggleSidebarCollapse} />
         </div>
         <main
           className={cn(
-            "flex-1 min-h-screen min-w-0 pt-[180px] sm:pt-[240px] md:pt-[300px] transition-all duration-300 overflow-x-hidden",
-            isSidebarCollapsed ? "md:ml-20" : "md:ml-56 lg:ml-64"
+            "flex-1 min-h-screen min-w-0 pt-36 sm:pt-40 md:pt-[168px] lg:pt-[180px] 2xl:pt-[240px] transition-all duration-300 overflow-x-hidden",
+            isSidebarCollapsed ? "lg:ml-20" : "lg:ml-56 2xl:ml-64"
           )}
           style={{ background: isMetallic ? 'transparent' : 'var(--tb-dashboard-bg)' }}
         >
-          <div className="w-full px-3 sm:px-4 lg:px-8 py-4 sm:py-8 animate-fade-in overflow-x-hidden page-shell">
+          <div className="w-full px-3 sm:px-5 lg:px-6 2xl:px-8 py-4 sm:py-5 lg:py-6 animate-fade-in overflow-x-hidden page-shell">
             {children}
           </div>
         </main>

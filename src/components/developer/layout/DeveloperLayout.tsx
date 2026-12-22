@@ -12,16 +12,16 @@ export function DeveloperLayout({ children }: DeveloperLayoutProps) {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#e6f0ff] pt-20 sm:pt-24 md:pt-36">
+    <div className="min-h-screen bg-[#e6f0ff] pt-20 sm:pt-24 lg:pt-32 overflow-x-hidden">
       <Header onMenuClick={() => setMobileSidebarOpen(true)} />
 
-      <div className="flex">
-        <div className="hidden md:block">
+      <div className="flex min-w-0">
+        <div className="hidden lg:block">
           <Sidebar />
         </div>
 
-        <main className={cn("flex-1 min-h-[calc(100vh-9rem)]", "md:ml-56")}>
-          <div className="w-full px-2 sm:px-3 lg:px-4 py-2 sm:py-3 animate-fade-in">{children}</div>
+        <main className={cn("flex-1 min-h-[calc(100vh-8rem)] min-w-0 overflow-x-hidden", "lg:ml-56")}>
+          <div className="w-full px-3 sm:px-4 lg:px-6 py-3 sm:py-4 animate-fade-in">{children}</div>
         </main>
       </div>
 

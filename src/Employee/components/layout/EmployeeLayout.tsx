@@ -84,18 +84,18 @@ export function EmployeeLayout() {
 
   return (
     <div
-      className="min-h-screen tb-employee-panel pt-40 sm:pt-[220px] md:pt-[300px] overflow-x-hidden"
+      className="min-h-screen tb-employee-panel pt-36 sm:pt-40 md:pt-[168px] lg:pt-[180px] 2xl:pt-[240px] overflow-x-hidden"
       style={{ background: dashboardBg }}
     >
       <EmployeeHeader onMenuClick={() => setMobileSidebarOpen(true)} />
 
-      <div className="flex">
-        <div className="hidden md:block">
+      <div className="flex min-w-0">
+        <div className="hidden lg:block">
           <EmployeeSidebar />
         </div>
 
-        <main className={cn("flex-1 min-h-[calc(100vh-9rem)] min-w-0", "md:ml-56")}>
-          <div className="w-full px-3 sm:px-4 lg:px-6 py-4 sm:py-6 animate-fade-in overflow-x-hidden">
+        <main className={cn("flex-1 min-h-[calc(100vh-11.25rem)] min-w-0", "lg:ml-56")}>
+          <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 lg:py-6 animate-fade-in overflow-x-hidden">
             <Outlet />
           </div>
         </main>

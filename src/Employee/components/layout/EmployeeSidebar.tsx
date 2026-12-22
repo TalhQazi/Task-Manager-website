@@ -103,16 +103,16 @@ export function EmployeeSidebar({ mode = "desktop", onNavigate }: EmployeeSideba
         "flex flex-col z-40 bg-[#0b1323]",
         isMobile
           ? "h-full w-64"
-          : "fixed left-0 top-40 sm:top-[220px] md:top-[300px] bottom-0 w-56 shadow-floating"
+          : "fixed left-0 top-36 sm:top-40 md:top-[168px] lg:top-[180px] 2xl:top-[240px] bottom-0 w-56 shadow-floating"
       )}
     >
-      <div className="px-5 py-6 mb-3 flex flex-col items-center border-b border-white/5 bg-white/[0.03] backdrop-blur-md">
+      <div className="px-4 py-4 mb-2 flex flex-col items-center border-b border-white/5 bg-white/[0.03] backdrop-blur-md">
         <div className="relative w-full rounded-xl bg-white shadow-2xl border-4 border-white/20 group flex items-center justify-center overflow-hidden">
           <img
             src="/new_logo.jpeg"
             alt="Task Manager logo"
             className="w-full h-auto object-contain transition-all duration-500 hover:scale-105 active:scale-95"
-            style={{ maxHeight: '150px' }}
+            style={{ maxHeight: '100px' }}
           />
         </div>
       </div>
